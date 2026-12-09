@@ -1,5 +1,6 @@
 """The Airflow 2 Starship API must check the FAB permission matching the request method, not only config read."""
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,7 @@ from airflow.security import permissions  # noqa: E402
 from flask import Flask  # noqa: E402
 
 from astronomer_starship._af2 import starship_api  # noqa: E402
+from astronomer_starship.common import ENABLE_ENV_VARS, feature_env_var  # noqa: E402
 
 SM = FabAirflowSecurityManagerOverride
 CONFIG_READ = (permissions.ACTION_CAN_READ, permissions.RESOURCE_CONFIG)
@@ -81,6 +83,14 @@ def client_as(monkeypatch):
             for url, methods in getattr(route, "_urls", []):
                 app.add_url_rule(url, endpoint=name, view_func=route, methods=methods)
         return app.test_client()
+
+    return make
+
+
+@pytest.fixture
+def enable(monkeypatch):
+    def make(option):
+        monkeypatch.setenv(feature_env_var(option), "True")
 
     return make
 
@@ -159,10 +169,33 @@ def test_dag_id_in_query_and_body_must_match(client_as):
     assert res.status_code == 403
 
 
-def test_env_vars_needs_connection_and_variable_read(client_as):
+def test_env_vars_needs_connection_and_variable_read(client_as, enable):
     """Environment variables can hold connections and variables, so `/env_vars` needs read access to both"""
+    enable(ENABLE_ENV_VARS)
     assert client_as(OP).get("/env_vars").status_code == 200
     no_variables = OP - {(permissions.ACTION_CAN_READ, permissions.RESOURCE_VARIABLE)}
     assert client_as(no_variables).get("/env_vars").status_code == 403
     no_connections = OP - {(permissions.ACTION_CAN_READ, permissions.RESOURCE_CONNECTION)}
     assert client_as(no_connections).get("/env_vars").status_code == 403
+
+
+@pytest.mark.parametrize("value", [None, "False"])
+def test_env_vars_is_off_by_default(client_as, monkeypatch, value):
+    if value is not None:
+        monkeypatch.setenv(feature_env_var(ENABLE_ENV_VARS), value)
+    res = client_as(ADMIN).get("/env_vars")
+    assert res.status_code == 404, res.text
+    assert json.loads(res.data)["env_var"] == feature_env_var(ENABLE_ENV_VARS)
+    assert feature_env_var(ENABLE_ENV_VARS) in json.loads(res.data)["error"]
+
+
+def test_permission_check_runs_before_feature_switch(client_as):
+    """Users without the permission get 403, and do not learn whether the endpoint is on"""
+    assert client_as(ADMIN - {CONFIG_READ}).get("/env_vars").status_code == 403
+    assert client_as(VIEWER).get("/env_vars").status_code == 403
+
+
+def test_env_vars_enabled(client_as, enable):
+    enable(ENABLE_ENV_VARS)
+    assert client_as(OP).get("/env_vars").status_code == 200
+    assert client_as(VIEWER).get("/env_vars").status_code == 403

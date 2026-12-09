@@ -31,6 +31,14 @@ _The `Admin` role has everything Starship needs. Custom roles need read access t
 
 _DAG history migrations need write access to DAG runs, task instances and XComs. On Airflow 3, this includes create on XComs, matching Airflow's own XCom API. On Airflow 2, FAB has no XCom create permission, so Starship checks create on Task Instances instead._
 
+## Env Vars is disabled by default
+
+**The Env Vars page says the feature is disabled. How do I turn it on?**
+
+_The endpoint returns every environment variable, including the metadata database connection, the Fernet key, and `AIRFLOW_CONN_*` credentials._
+
+_Set `AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True` on both the source and the target Airflow. Callers still need the [permissions](#permissions) to read Connections and Variables. While the option is off, the endpoint returns `404` with a message naming the environment variable. Turn it off again once the migration is done._
+
 ## Airflow 3 support
 
 **Is Airflow 3 supported?**

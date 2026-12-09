@@ -14,7 +14,13 @@ from flask_appbuilder import BaseView, expose
 from astronomer_starship._af2.starship_compatability import (
     StarshipCompatabilityLayer,
 )
-from astronomer_starship.common import HttpError, get_kwargs_fn
+from astronomer_starship.common import (
+    ENABLE_ENV_VARS,
+    FeatureDisabledError,
+    HttpError,
+    check_feature_enabled,
+    get_kwargs_fn,
+)
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -40,6 +46,27 @@ def requires_access(**permissions_by_method):
         @wraps(f)
         def wrapper(*args, **kwargs):
             return auth.has_access([CONFIG_READ, *permissions_by_method[request.method]])(f)(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def requires_feature(option):
+    """Respond 404 unless the `[starship]` option is on. Goes below the permission check,
+    so users without the permission get 403 whether or not the endpoint is on.
+    """
+
+    def decorator(f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            try:
+                check_feature_enabled(option)
+            except FeatureDisabledError as e:
+                res = jsonify(e.to_dict())
+                res.status_code = e.status_code
+                return res
+            return f(*args, **kwargs)
 
         return wrapper
 
@@ -162,6 +189,7 @@ class StarshipApi(BaseView):
 
     # Environment variables can hold connections (`AIRFLOW_CONN_*`) and variables (`AIRFLOW_VAR_*`).
     @requires_access(GET=[(READ, permissions.RESOURCE_CONNECTION), (READ, permissions.RESOURCE_VARIABLE)])
+    @requires_feature(ENABLE_ENV_VARS)
     @expose("/env_vars", methods=["GET"])
     @csrf.exempt
     def env_vars(self):

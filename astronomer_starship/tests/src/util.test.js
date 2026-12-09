@@ -10,7 +10,26 @@ import {
   getAstroEnvVarRoute,
   getHoustonRoute,
   getDagViewPath,
+  featureDisabledEnvVar,
 } from '../../src/util';
+
+describe('featureDisabledEnvVar', () => {
+  const disabled = (status, data) => ({ response: { status, data } });
+
+  test('returns the env var from a feature-disabled 404', () => {
+    expect(featureDisabledEnvVar(disabled(404, { error: 'off', env_var: 'AIRFLOW__STARSHIP__ENABLE_ENV_VARS' }))).toBe(
+      'AIRFLOW__STARSHIP__ENABLE_ENV_VARS',
+    );
+  });
+
+  test('returns null for other errors', () => {
+    expect(featureDisabledEnvVar(disabled(404, 'Not Found'))).toBeNull();
+    expect(featureDisabledEnvVar(disabled(404, { detail: 'Not Found' }))).toBeNull();
+    expect(featureDisabledEnvVar(disabled(500, { env_var: 'X' }))).toBeNull();
+    expect(featureDisabledEnvVar(new Error('Network Error'))).toBeNull();
+    expect(featureDisabledEnvVar(null)).toBeNull();
+  });
+});
 
 describe('tokenUrlFromAirflowUrl', () => {
   test('returns Astro token URL for astronomer.run URLs', () => {

@@ -41,6 +41,10 @@ pip install astronomer-starship
 9. In the Airflow UI of the source Airflow deployment, navigate to the new `Astronomer` menu and select the `Migration Tool 🚀` option
 10. Follow the UI prompts to migrate, or if needed, look at the instructions to use the Operator
 
+!!! note "Env Vars is disabled by default"
+    Set `AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True` on the source and target Airflow to use the Env Vars page.
+    See the [FAQ](faq.md#env-vars-is-disabled-by-default).
+
 ## Compatability
 
 | Source              | Compatible             |
