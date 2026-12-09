@@ -11,7 +11,6 @@ import {
   Heading,
   Input,
   InputGroup,
-  Link,
   Text,
   Tooltip,
   VStack,
@@ -25,7 +24,8 @@ import { FaCheck } from 'react-icons/fa';
 import { NavLink } from 'react-router-dom';
 import { useAppDispatch, useTelescopeConfig } from '../AppContext';
 import constants from '../constants';
-import { localRoute } from '../util';
+import FeatureDisabledAlert from '../component/FeatureDisabledAlert';
+import { featureDisabledEnvVar, localRoute } from '../util';
 
 export default function TelescopePage() {
   const { telescopeOrganizationId, telescopePresignedUrl } = useTelescopeConfig();
@@ -34,6 +34,8 @@ export default function TelescopePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [isUploadComplete, setIsUploadComplete] = useState(false);
   const [error, setError] = useState(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [disabledEnvVar, setDisabledEnvVar] = useState(null);
   const toast = useToast();
 
   const route = useMemo(() => {
@@ -53,6 +55,25 @@ export default function TelescopePage() {
     [telescopeOrganizationId],
   );
 
+  const handleError = useCallback(
+    (err) => {
+      const envVar = featureDisabledEnvVar(err);
+      if (envVar) {
+        setDisabledEnvVar(envVar);
+      } else {
+        toast({
+          title: err.response?.data?.error || err.response?.data || err.message,
+          status: 'error',
+          isClosable: true,
+          variant: 'outline',
+          duration: 4000,
+        });
+      }
+      setError(err);
+    },
+    [toast],
+  );
+
   const handleUpload = useCallback(async () => {
     setIsUploading(true);
     setError(null);
@@ -60,24 +81,40 @@ export default function TelescopePage() {
       await axios.get(route);
       setIsUploadComplete(true);
     } catch (err) {
-      toast({
-        title: err.response?.data?.error || err.response?.data || err.message,
-        status: 'error',
-        isClosable: true,
-        variant: 'outline',
-        duration: 4000,
-      });
-      setError(err);
+      handleError(err);
     } finally {
       setIsUploading(false);
     }
-  }, [route, toast]);
+  }, [route, handleError]);
+
+  // Fetch the report instead of linking to it, so an error is shown rather than saved as the report
+  const handleDownload = useCallback(async () => {
+    setIsDownloading(true);
+    setError(null);
+    try {
+      const res = await axios.get(route);
+      const blob = new Blob([JSON.stringify(res.data)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      handleError(err);
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [route, filename, handleError]);
 
   const handleReset = useCallback(() => {
     dispatch({ type: 'set-telescope-org', telescopeOrganizationId: '' });
     dispatch({ type: 'set-telescope-presigned-url', telescopePresignedUrl: '' });
     setIsUploadComplete(false);
     setError(null);
+    setDisabledEnvVar(null);
   }, [dispatch]);
 
   return (
@@ -107,6 +144,15 @@ export default function TelescopePage() {
       </Stack>
 
       <VStack spacing={3} align="stretch" w="100%">
+        {disabledEnvVar && (
+          <Box maxW="xl">
+            <FeatureDisabledAlert
+              envVar={disabledEnvVar}
+              instance="source"
+              reason="It is off by default because the Telescope report includes the unmasked Airflow configuration, such as the metadata database connection and secret keys."
+            />
+          </Box>
+        )}
         <Box maxW="xl">
           <FormControl marginY="2%">
             <FormLabel htmlFor="telescopeOrg" mb={1}>
@@ -177,11 +223,9 @@ export default function TelescopePage() {
               <Button
                 size="sm"
                 leftIcon={<GoDownload />}
-                isDisabled={!telescopeOrganizationId}
-                href={route}
-                as={Link}
-                download={filename}
-                target="_blank"
+                isDisabled={!telescopeOrganizationId || isDownloading}
+                isLoading={isDownloading}
+                onClick={handleDownload}
               >
                 Download
               </Button>

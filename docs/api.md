@@ -13,6 +13,7 @@ and an HTTP `status_code`. The `error` key will contain a message describing the
 | **`POST` Integrity Error**        | 409             | ```{"error": "Integrity Error (Duplicate Record?)", "error_message": ..., "kwargs": ...}``` |
 | **`POST` Data Error**             | 400             | ```{"error": "Data Error", "error_message": ..., "kwargs": ...}```                          |
 | **`POST` SQL Error**              | 400             | ```{"error": "SQL Error", "error_message": ..., "kwargs": ...}```                           |
+| **Endpoint disabled**             | 404             | ```{"error": "This endpoint is disabled. ...", "option": "enable_env_vars", "env_var": "AIRFLOW__STARSHIP__ENABLE_ENV_VARS"}``` |
 
 ## Airflow Version
 
@@ -75,6 +76,12 @@ OK
 
 Get the Environment Variables, which may be used to set Airflow Connections, Variables, or Configurations
 
+!!! warning "Disabled by default"
+    The response contains secrets, such as the metadata database connection, the Fernet key and `AIRFLOW_CONN_*` credentials.
+    The endpoint responds `404` unless `[starship] enable_env_vars` is set
+    (`AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True`), and requires read on Connections and Variables.
+    See the [FAQ](faq.md#telescope-and-env-vars-pages-are-disabled).
+
 ---
 
 ### `GET /api/starship/env_vars`
@@ -90,6 +97,27 @@ Get the Environment Variables, which may be used to set Airflow Connections, Var
     ...
 }
 ```
+
+## Telescope
+
+Run the [Telescope](https://github.com/astronomer/telescope) Airflow report, and return it or upload it to a pre-signed URL.
+
+!!! warning "Disabled by default"
+    The report contains the Airflow configuration without masking sensitive values, such as the metadata database connection and secret keys.
+    The endpoint responds `404` unless `[starship] enable_telescope` is set
+    (`AIRFLOW__STARSHIP__ENABLE_TELESCOPE=True`), and requires read on the Airflow configuration.
+    See the [FAQ](faq.md#telescope-and-env-vars-pages-are-disabled).
+
+---
+
+### `GET /api/starship/telescope`
+
+**Parameters:**
+
+| Field (*=Required) | Type | Description |
+| --- | --- | --- |
+| organization* | str | The organization name to associate with the report |
+| presigned_url | str | Upload the report to this URL instead of returning it |
 
 ## Variable
 

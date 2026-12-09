@@ -12,6 +12,7 @@ from airflow.api_fastapi.core_api.security import get_user  # noqa: E402
 from fastapi.testclient import TestClient  # noqa: E402
 
 from astronomer_starship._af3 import starship_api  # noqa: E402
+from astronomer_starship.common import ENABLE_ENV_VARS, ENABLE_TELESCOPE, feature_env_var  # noqa: E402
 
 CONNECTION = {"conn_id": "my_conn", "conn_type": "http"}
 
@@ -63,6 +64,26 @@ def client_as(monkeypatch):
     return make
 
 
+@pytest.fixture
+def enable(monkeypatch):
+    def make(option):
+        monkeypatch.setenv(feature_env_var(option), "True")
+
+    return make
+
+
+@pytest.fixture
+def fake_telescope(monkeypatch):
+    calls = []
+
+    def fake(**kwargs):
+        calls.append(kwargs)
+        return {"report": True}
+
+    monkeypatch.setattr(starship_api, "telescope", fake)
+    return calls
+
+
 @pytest.mark.parametrize(
     "method, path, kwargs",
     [
@@ -94,8 +115,9 @@ def test_op_can_write_connections(client_as):
 
 
 @pytest.mark.parametrize("denied", ["is_authorized_connection", "is_authorized_variable"])
-def test_env_vars_needs_connection_and_variable_read(client_as, monkeypatch, denied):
+def test_env_vars_needs_connection_and_variable_read(client_as, monkeypatch, denied, enable):
     """Environment variables can hold connections and variables, so `/env_vars` needs read access to both"""
+    enable(ENABLE_ENV_VARS)
     assert client_as("op").get("/env_vars").status_code == 200
     monkeypatch.setattr(SimpleAuthManager, denied, lambda *args, **kwargs: False)
     assert client_as("op").get("/env_vars").status_code == 403
@@ -159,3 +181,45 @@ def test_dag_access_passes_team_with_multi_team(client_as, monkeypatch):
     monkeypatch.setattr(DagModel, "get_team_name", staticmethod(lambda dag_id: f"team_{dag_id}"))
     assert client_as("op", TeamAuthManager).get("/dag_runs", params={"dag_id": "a"}).status_code == 200
     assert [(d.id, d.team_name) for d in seen] == [("a", "team_a")]
+
+
+@pytest.mark.parametrize(
+    "path, option",
+    [("/env_vars", ENABLE_ENV_VARS), ("/telescope?organization=org", ENABLE_TELESCOPE)],
+)
+@pytest.mark.parametrize("value", [None, "False"])
+def test_secret_endpoints_are_off_by_default(client_as, monkeypatch, fake_telescope, path, option, value):
+    if value is not None:
+        monkeypatch.setenv(feature_env_var(option), value)
+    res = client_as("admin").get(path)
+    assert res.status_code == 404, res.text
+    assert res.json()["env_var"] == feature_env_var(option)
+    assert feature_env_var(option) in res.json()["error"]
+    assert fake_telescope == []
+
+
+@pytest.mark.parametrize("path", ["/env_vars", "/telescope?organization=org"])
+def test_permission_check_runs_before_feature_switch(client_as, monkeypatch, path):
+    """Users without the permission get 403, and do not learn whether the endpoint is on"""
+    monkeypatch.setattr(SimpleAuthManager, "is_authorized_configuration", lambda *args, **kwargs: False)
+    assert client_as("admin").get(path).status_code == 403
+    assert client_as("viewer").get("/env_vars").status_code == 403
+
+
+def test_env_vars_enabled(client_as, enable):
+    enable(ENABLE_ENV_VARS)
+    assert client_as("op").get("/env_vars").status_code == 200
+    assert client_as("viewer").get("/env_vars").status_code == 403
+
+
+def test_telescope_enabled(client_as, enable, fake_telescope):
+    enable(ENABLE_TELESCOPE)
+    res = client_as("admin").get("/telescope", params={"organization": "org"})
+    assert res.status_code == 200, res.text
+    assert res.json() == {"report": True}
+    assert fake_telescope == [{"organization": "org", "presigned_url": None}]
+
+
+def test_switches_are_independent(client_as, enable):
+    enable(ENABLE_TELESCOPE)
+    assert client_as("admin").get("/env_vars").status_code == 404

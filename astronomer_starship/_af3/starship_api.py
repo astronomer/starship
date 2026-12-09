@@ -19,7 +19,15 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from astronomer_starship._af3.starship_compatability import StarshipAirflow, StarshipCompatabilityLayer
-from astronomer_starship.common import HttpError, get_kwargs_fn, telescope
+from astronomer_starship.common import (
+    ENABLE_ENV_VARS,
+    ENABLE_TELESCOPE,
+    FeatureDisabledError,
+    HttpError,
+    check_feature_enabled,
+    get_kwargs_fn,
+    telescope,
+)
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -194,6 +202,21 @@ def requires_access_dags(method, access_entity=None):
     return inner
 
 
+def requires_feature(option):
+    """Respond 404 unless the `[starship]` option is on. List it after the permission dependencies,
+    so users without the permission get 403 whether or not the endpoint is on.
+    """
+
+    def inner() -> None:
+        check_feature_enabled(option)
+
+    return inner
+
+
+def _feature_disabled_response(request: Request, exc: FeatureDisabledError) -> JSONResponse:
+    return JSONResponse(exc.to_dict(), exc.status_code)
+
+
 router = AirflowRouter(
     tags=["Starship"],
     # Baseline for every route: users with access to the Airflow configuration.
@@ -209,12 +232,13 @@ class StarshipApi(FastAPI):
             description=("This is the Starship API"),
         )
         self.include_router(router)
+        self.add_exception_handler(FeatureDisabledError, _feature_disabled_response)
 
     @router.get("/health")
     def health():
         return "OK"
 
-    @router.get("/telescope")
+    @router.get("/telescope", dependencies=[Depends(requires_feature(ENABLE_TELESCOPE))])
     @staticmethod
     def telescope(organization: str, presigned_url: str | None = None):
         return telescope(
@@ -241,7 +265,11 @@ class StarshipApi(FastAPI):
     @router.get(
         "/env_vars",
         # Environment variables can hold connections (`AIRFLOW_CONN_*`) and variables (`AIRFLOW_VAR_*`).
-        dependencies=[Depends(requires_access_connection("GET")), Depends(requires_access_variable("GET"))],
+        dependencies=[
+            Depends(requires_access_connection("GET")),
+            Depends(requires_access_variable("GET")),
+            Depends(requires_feature(ENABLE_ENV_VARS)),
+        ],
     )
     @staticmethod
     def env_vars(

@@ -285,3 +285,15 @@ export function getDagViewPath(dagId, airflowVersion) {
   // Airflow 2.x uses grid view
   return `/dags/${dagId}/grid`;
 }
+
+/**
+ * If a Starship request failed because a `[starship]` Airflow config option switches the endpoint off,
+ * returns the environment variable that turns it on, otherwise null.
+ *
+ * @param {Error} error - The axios error
+ * @returns {string|null} - e.g. "AIRFLOW__STARSHIP__ENABLE_ENV_VARS"
+ */
+export function featureDisabledEnvVar(error) {
+  const envVar = error?.response?.status === 404 ? error.response.data?.env_var : null;
+  return typeof envVar === 'string' && envVar ? envVar : null;
+}
