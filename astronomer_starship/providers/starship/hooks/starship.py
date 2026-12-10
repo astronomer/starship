@@ -17,6 +17,29 @@ TASK_INSTANCES_ROUTE = "/api/starship/task_instances"
 STARSHIP_SOURCE_CONN_ID = "starship_source"
 
 
+class StarshipFeatureDisabledError(RuntimeError):
+    """A Starship endpoint is switched off by a `[starship]` Airflow config option on the remote instance"""
+
+    def __init__(self, url: str, env_var: str, message: str):
+        self.url = url
+        self.env_var = env_var
+        super().__init__(f"Starship endpoint {url} is disabled. Set {env_var}=True on that Airflow instance. {message}")
+
+
+def raise_for_status(res) -> None:
+    """`res.raise_for_status()`, but a disabled Starship endpoint raises `StarshipFeatureDisabledError`
+    naming the environment variable that turns it on, instead of a bare 404.
+    """
+    if res.status_code == 404:
+        try:
+            body = res.json()
+        except ValueError:
+            body = None
+        if isinstance(body, dict) and body.get("env_var"):
+            raise StarshipFeatureDisabledError(res.url, body["env_var"], body.get("error", ""))
+    res.raise_for_status()
+
+
 class StarshipHook(ABC):
     @abstractmethod
     def get_variables(self):
@@ -75,7 +98,7 @@ class StarshipHttpHook(HttpHook, StarshipHook):
         conn = self.get_conn()
         url = self.url_from_endpoint(VARIABLES_ROUTE)
         res = conn.get(url)
-        res.raise_for_status()
+        raise_for_status(res)
         return res.json()
 
     def set_variable(self, **kwargs):
@@ -85,7 +108,7 @@ class StarshipHttpHook(HttpHook, StarshipHook):
         conn = self.get_conn()
         url = self.url_from_endpoint(VARIABLES_ROUTE)
         res = conn.post(url, json=kwargs)
-        res.raise_for_status()
+        raise_for_status(res)
         return res.json()
 
     def get_pools(self):
@@ -116,7 +139,7 @@ class StarshipHttpHook(HttpHook, StarshipHook):
         conn = self.get_conn()
         url = self.url_from_endpoint(CONNECTIONS_ROUTE)
         res = conn.get(url)
-        res.raise_for_status()
+        raise_for_status(res)
         return res.json()
 
     def set_connection(self, **kwargs):
@@ -126,7 +149,7 @@ class StarshipHttpHook(HttpHook, StarshipHook):
         conn = self.get_conn()
         url = self.url_from_endpoint(CONNECTIONS_ROUTE)
         res = conn.post(url, json=kwargs)
-        res.raise_for_status()
+        raise_for_status(res)
         return res.json()
 
     def get_dags(self) -> dict:
