@@ -15,8 +15,12 @@ from astronomer_starship._af2.starship_compatability import (
     StarshipCompatabilityLayer,
 )
 from astronomer_starship.common import (
+    ENABLE_CONNECTIONS,
     ENABLE_ENV_VARS,
+    ENABLE_TASK_LOGS,
     ENABLE_TELESCOPE,
+    ENABLE_VARIABLES,
+    ENABLE_XCOM,
     FeatureDisabledError,
     HttpError,
     check_feature_enabled,
@@ -221,6 +225,7 @@ class StarshipApi(BaseView):
         )
 
     @_crud_access(permissions.RESOURCE_VARIABLE, "GET", "POST", "DELETE")
+    @requires_feature(ENABLE_VARIABLES)
     @expose("/variables", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def variables(self):
@@ -233,6 +238,7 @@ class StarshipApi(BaseView):
         )
 
     @_crud_access(permissions.RESOURCE_CONNECTION, "GET", "POST", "DELETE")
+    @requires_feature(ENABLE_CONNECTIONS)
     @expose("/connections", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def connections(self):
@@ -296,6 +302,7 @@ class StarshipApi(BaseView):
         POST=[(CREATE, permissions.RESOURCE_TASK_INSTANCE)],
         DELETE=[(DELETE, permissions.RESOURCE_TASK_INSTANCE)],
     )
+    @requires_feature(ENABLE_TASK_LOGS)
     @expose("/task_log", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def task_logs(self):
@@ -312,6 +319,7 @@ class StarshipApi(BaseView):
         POST=[(CREATE, permissions.RESOURCE_TASK_INSTANCE)],
         DELETE=[(DELETE, permissions.RESOURCE_XCOM)],
     )
+    @requires_feature(ENABLE_XCOM)
     @expose("/xcom", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def xcom(self):

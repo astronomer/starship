@@ -20,8 +20,12 @@ from starlette.concurrency import run_in_threadpool
 
 from astronomer_starship._af3.starship_compatability import StarshipAirflow, StarshipCompatabilityLayer
 from astronomer_starship.common import (
+    ENABLE_CONNECTIONS,
     ENABLE_ENV_VARS,
+    ENABLE_TASK_LOGS,
     ENABLE_TELESCOPE,
+    ENABLE_VARIABLES,
+    ENABLE_XCOM,
     FeatureDisabledError,
     HttpError,
     check_feature_enabled,
@@ -293,9 +297,18 @@ class StarshipApi(FastAPI):
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.pool_attrs()),
         )
 
-    @router.get("/variables", dependencies=[Depends(requires_access_variable("GET"))])
-    @router.post("/variables", dependencies=[Depends(requires_access_variable("POST"))])
-    @router.delete("/variables", dependencies=[Depends(requires_access_variable("DELETE"))])
+    @router.get(
+        "/variables",
+        dependencies=[Depends(requires_access_variable("GET")), Depends(requires_feature(ENABLE_VARIABLES))],
+    )
+    @router.post(
+        "/variables",
+        dependencies=[Depends(requires_access_variable("POST")), Depends(requires_feature(ENABLE_VARIABLES))],
+    )
+    @router.delete(
+        "/variables",
+        dependencies=[Depends(requires_access_variable("DELETE")), Depends(requires_feature(ENABLE_VARIABLES))],
+    )
     @staticmethod
     def variables(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
@@ -308,9 +321,18 @@ class StarshipApi(FastAPI):
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.variable_attrs()),
         )
 
-    @router.get("/connections", dependencies=[Depends(requires_access_connection("GET"))])
-    @router.post("/connections", dependencies=[Depends(requires_access_connection("POST"))])
-    @router.delete("/connections", dependencies=[Depends(requires_access_connection("DELETE"))])
+    @router.get(
+        "/connections",
+        dependencies=[Depends(requires_access_connection("GET")), Depends(requires_feature(ENABLE_CONNECTIONS))],
+    )
+    @router.post(
+        "/connections",
+        dependencies=[Depends(requires_access_connection("POST")), Depends(requires_feature(ENABLE_CONNECTIONS))],
+    )
+    @router.delete(
+        "/connections",
+        dependencies=[Depends(requires_access_connection("DELETE")), Depends(requires_feature(ENABLE_CONNECTIONS))],
+    )
     @staticmethod
     def connections(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
@@ -381,9 +403,27 @@ class StarshipApi(FastAPI):
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.task_instance_history_attrs()),
         )
 
-    @router.get("/task_log", dependencies=[Depends(requires_access_dags("GET", DagAccessEntity.TASK_LOGS))])
-    @router.post("/task_log", dependencies=[Depends(requires_access_dags("POST", DagAccessEntity.TASK_INSTANCE))])
-    @router.delete("/task_log", dependencies=[Depends(requires_access_dags("DELETE", DagAccessEntity.TASK_INSTANCE))])
+    @router.get(
+        "/task_log",
+        dependencies=[
+            Depends(requires_access_dags("GET", DagAccessEntity.TASK_LOGS)),
+            Depends(requires_feature(ENABLE_TASK_LOGS)),
+        ],
+    )
+    @router.post(
+        "/task_log",
+        dependencies=[
+            Depends(requires_access_dags("POST", DagAccessEntity.TASK_INSTANCE)),
+            Depends(requires_feature(ENABLE_TASK_LOGS)),
+        ],
+    )
+    @router.delete(
+        "/task_log",
+        dependencies=[
+            Depends(requires_access_dags("DELETE", DagAccessEntity.TASK_INSTANCE)),
+            Depends(requires_feature(ENABLE_TASK_LOGS)),
+        ],
+    )
     @staticmethod
     def task_logs(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
@@ -396,9 +436,27 @@ class StarshipApi(FastAPI):
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.task_log_attrs()),
         )
 
-    @router.get("/xcom", dependencies=[Depends(requires_access_dags("GET", DagAccessEntity.XCOM))])
-    @router.post("/xcom", dependencies=[Depends(requires_access_dags("POST", DagAccessEntity.XCOM))])
-    @router.delete("/xcom", dependencies=[Depends(requires_access_dags("DELETE", DagAccessEntity.XCOM))])
+    @router.get(
+        "/xcom",
+        dependencies=[
+            Depends(requires_access_dags("GET", DagAccessEntity.XCOM)),
+            Depends(requires_feature(ENABLE_XCOM)),
+        ],
+    )
+    @router.post(
+        "/xcom",
+        dependencies=[
+            Depends(requires_access_dags("POST", DagAccessEntity.XCOM)),
+            Depends(requires_feature(ENABLE_XCOM)),
+        ],
+    )
+    @router.delete(
+        "/xcom",
+        dependencies=[
+            Depends(requires_access_dags("DELETE", DagAccessEntity.XCOM)),
+            Depends(requires_feature(ENABLE_XCOM)),
+        ],
+    )
     @staticmethod
     def xcom(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],

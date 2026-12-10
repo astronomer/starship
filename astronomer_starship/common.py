@@ -58,6 +58,14 @@ ENABLE_TELESCOPE = "enable_telescope"
 """`[starship] enable_telescope` turns on `/telescope`, whose report includes the unmasked Airflow configuration"""
 ENABLE_ENV_VARS = "enable_env_vars"
 """`[starship] enable_env_vars` turns on `/env_vars`, which returns every environment variable, secrets included"""
+ENABLE_VARIABLES = "enable_variables"
+"""`[starship] enable_variables` turns on `/variables`, whose values can hold secrets"""
+ENABLE_CONNECTIONS = "enable_connections"
+"""`[starship] enable_connections` turns on `/connections`, which returns connection credentials"""
+ENABLE_XCOM = "enable_xcom"
+"""`[starship] enable_xcom` turns on `/xcom`, whose values can hold secrets returned by tasks"""
+ENABLE_TASK_LOGS = "enable_task_logs"
+"""`[starship] enable_task_logs` turns on `/task_log`, whose logs can hold secrets printed by tasks"""
 
 
 def feature_env_var(option: str) -> str:

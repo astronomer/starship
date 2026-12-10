@@ -148,7 +148,6 @@ export default function TelescopePage() {
           <Box maxW="xl">
             <FeatureDisabledAlert
               envVar={disabledEnvVar}
-              instance="source"
               reason="It is off by default because the Telescope report includes the unmasked Airflow configuration, such as the metadata database connection and secret keys."
             />
           </Box>

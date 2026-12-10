@@ -58,6 +58,20 @@ add the connection and re-run.
 On Airflow 2 no source connection is needed -- the source hook reads directly
 from the local metadata DB, exactly as it did in prior releases.
 
+### Enable the variables and connections endpoints
+
+Starship's `/variables` and `/connections` endpoints are [off by default](faq.md#features-disabled-by-default),
+because they expose secrets. To migrate variables or connections, set on the **target** Airflow (and, on
+Airflow 3, also on the **source**, which the operator reads over HTTP):
+
+```sh
+AIRFLOW__STARSHIP__ENABLE_VARIABLES=True
+AIRFLOW__STARSHIP__ENABLE_CONNECTIONS=True
+```
+
+If one is missing, the task fails with a `StarshipFeatureDisabledError` that names the endpoint and the
+environment variable to set. Pools and DAG history need no option.
+
 ## Usage
 
 1. Add the following DAG to your source environment.

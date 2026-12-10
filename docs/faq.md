@@ -31,25 +31,26 @@ _The `Admin` role has everything Starship needs. Custom roles need read access t
 
 _DAG history migrations need write access to DAG runs, task instances and XComs. On Airflow 3, this includes create on XComs, matching Airflow's own XCom API. On Airflow 2, FAB has no XCom create permission, so Starship checks create on Task Instances instead._
 
-## Telescope and Env Vars pages are disabled
+## Features disabled by default
 
-**The Telescope or Env Vars page says the feature is disabled. How do I turn it on?**
+**A Starship page says the feature is disabled. How do I turn it on?**
 
-_Both pages are off by default, because the endpoints behind them return secrets:_
+_By default, Starship only exposes metadata (pools, DAGs, DAG runs, task instances). Every endpoint that can return or take secrets is off until it is switched on by an Airflow configuration option. Airflow roles cannot express "admin only" portably, so only whoever controls the deployment's environment can set these:_
 
-- _`/api/starship/env_vars` (Env Vars page) returns every environment variable of the webserver / API server, including the metadata database connection, the Fernet key and `AIRFLOW_CONN_*` credentials._
-- _`/api/starship/telescope` (Telescope page) runs the Telescope report, which includes the Airflow configuration without masking sensitive values, such as the metadata database connection and secret keys._
+| Option | Environment variable | Endpoint | Page | Why it is off by default |
+| --- | --- | --- | --- | --- |
+| `[starship] enable_variables` | `AIRFLOW__STARSHIP__ENABLE_VARIABLES=True` | `/api/starship/variables` | Variables | Variable values can hold secrets |
+| `[starship] enable_connections` | `AIRFLOW__STARSHIP__ENABLE_CONNECTIONS=True` | `/api/starship/connections` | Connections | Returns connection credentials |
+| `[starship] enable_env_vars` | `AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True` | `/api/starship/env_vars` | Env Vars | Returns every environment variable, including the metadata database connection, the Fernet key and `AIRFLOW_CONN_*` credentials |
+| `[starship] enable_telescope` | `AIRFLOW__STARSHIP__ENABLE_TELESCOPE=True` | `/api/starship/telescope` | Telescope | The report includes the Airflow configuration without masking sensitive values |
+| `[starship] enable_xcom` | `AIRFLOW__STARSHIP__ENABLE_XCOM=True` | `/api/starship/xcom` | (API only) | XCom values can hold secrets returned by tasks |
+| `[starship] enable_task_logs` | `AIRFLOW__STARSHIP__ENABLE_TASK_LOGS=True` | `/api/starship/task_log` | (API only) | Task logs can hold secrets printed by tasks |
 
-_Airflow roles cannot express "admin only" portably, so each endpoint is switched on by an Airflow configuration option that only whoever controls the deployment's environment can set:_
+_While an option is off, every method of its endpoint (read and write) responds `404` with a message naming the environment variable. The option is an extra check on top of the [permissions](#permissions), which still apply._
 
-| Option | Environment variable | Endpoint |
-| --- | --- | --- |
-| `[starship] enable_env_vars` | `AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True` | `/api/starship/env_vars` |
-| `[starship] enable_telescope` | `AIRFLOW__STARSHIP__ENABLE_TELESCOPE=True` | `/api/starship/telescope` |
+_The Variables, Connections and Env Vars pages read from both the source and the target Airflow, so set the option on both. The [migration operator](operator.md) writes variables and connections to the target, so the target needs `enable_variables` / `enable_connections`; on Airflow 3 the operator also reads them from the source over HTTP, so the source needs them too. Turn the options off again once the migration is done._
 
-_While an option is off, its endpoint responds `404` with a message naming the environment variable. The option is an extra check on top of the [permissions](#permissions): users still need read on Connections and Variables for `/env_vars`, and read on the Airflow configuration for `/telescope`. For the Env Vars page, set `AIRFLOW__STARSHIP__ENABLE_ENV_VARS` on both the source and the target Airflow, since the page reads environment variables from both. Turn the options off again once the migration is done._
-
-_**Breaking change:** before this, both endpoints were always on. If you rely on the Env Vars or Telescope pages, or call these endpoints directly, set the matching environment variable._
+_**Breaking change:** before this, all of these endpoints were always on. If you use the Variables, Connections, Env Vars or Telescope pages, the operator for variables or connections, or call these endpoints directly, set the matching environment variables._
 
 ## Airflow 3 support
 
