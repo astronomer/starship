@@ -1,5 +1,7 @@
 import { Alert, AlertDescription, AlertIcon, AlertTitle, Center, Spinner, VStack, Text } from '@chakra-ui/react';
 import PropTypes from 'prop-types';
+import { featureDisabledEnvVar } from '../util';
+import FeatureDisabledAlert from './FeatureDisabledAlert';
 
 /**
  * Displays a loading spinner or error state for page data fetching
@@ -16,6 +18,11 @@ export default function PageLoading({ loading = false, error = null }) {
         </VStack>
       </Center>
     );
+  }
+
+  const disabledEnvVar = featureDisabledEnvVar(error);
+  if (disabledEnvVar) {
+    return <FeatureDisabledAlert envVar={disabledEnvVar} instances={error.disabledInstances || ['source']} />;
   }
 
   if (error) {
@@ -37,5 +44,6 @@ PageLoading.propTypes = {
   loading: PropTypes.bool,
   error: PropTypes.shape({
     message: PropTypes.string,
+    disabledInstances: PropTypes.arrayOf(PropTypes.string),
   }),
 };

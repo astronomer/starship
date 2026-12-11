@@ -14,7 +14,19 @@ from flask_appbuilder import BaseView, expose
 from astronomer_starship._af2.starship_compatability import (
     StarshipCompatabilityLayer,
 )
-from astronomer_starship.common import HttpError, get_kwargs_fn, telescope
+from astronomer_starship.common import (
+    ENABLE_CONNECTIONS,
+    ENABLE_ENV_VARS,
+    ENABLE_TASK_LOGS,
+    ENABLE_TELESCOPE,
+    ENABLE_VARIABLES,
+    ENABLE_XCOM,
+    FeatureDisabledError,
+    HttpError,
+    check_feature_enabled,
+    get_kwargs_fn,
+    telescope,
+)
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -40,6 +52,27 @@ def requires_access(**permissions_by_method):
         @wraps(f)
         def wrapper(*args, **kwargs):
             return auth.has_access([CONFIG_READ, *permissions_by_method[request.method]])(f)(*args, **kwargs)
+
+        return wrapper
+
+    return decorator
+
+
+def requires_feature(option):
+    """Respond 404 unless the `[starship]` option is on. Goes below the permission check,
+    so users without the permission get 403 whether or not the endpoint is on.
+    """
+
+    def decorator(f):
+        @wraps(f)
+        def wrapper(*args, **kwargs):
+            try:
+                check_feature_enabled(option)
+            except FeatureDisabledError as e:
+                res = jsonify(e.to_dict())
+                res.status_code = e.status_code
+                return res
+            return f(*args, **kwargs)
 
         return wrapper
 
@@ -147,6 +180,7 @@ class StarshipApi(BaseView):
         return starship_route(get=ok)
 
     @requires_config_read
+    @requires_feature(ENABLE_TELESCOPE)
     @expose("/telescope", methods=["GET"])
     @csrf.exempt
     def telescope(self):
@@ -171,6 +205,7 @@ class StarshipApi(BaseView):
 
     # Environment variables can hold connections (`AIRFLOW_CONN_*`) and variables (`AIRFLOW_VAR_*`).
     @requires_access(GET=[(READ, permissions.RESOURCE_CONNECTION), (READ, permissions.RESOURCE_VARIABLE)])
+    @requires_feature(ENABLE_ENV_VARS)
     @expose("/env_vars", methods=["GET"])
     @csrf.exempt
     def env_vars(self):
@@ -190,6 +225,7 @@ class StarshipApi(BaseView):
         )
 
     @_crud_access(permissions.RESOURCE_VARIABLE, "GET", "POST", "DELETE")
+    @requires_feature(ENABLE_VARIABLES)
     @expose("/variables", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def variables(self):
@@ -202,6 +238,7 @@ class StarshipApi(BaseView):
         )
 
     @_crud_access(permissions.RESOURCE_CONNECTION, "GET", "POST", "DELETE")
+    @requires_feature(ENABLE_CONNECTIONS)
     @expose("/connections", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def connections(self):
@@ -265,6 +302,7 @@ class StarshipApi(BaseView):
         POST=[(CREATE, permissions.RESOURCE_TASK_INSTANCE)],
         DELETE=[(DELETE, permissions.RESOURCE_TASK_INSTANCE)],
     )
+    @requires_feature(ENABLE_TASK_LOGS)
     @expose("/task_log", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def task_logs(self):
@@ -281,6 +319,7 @@ class StarshipApi(BaseView):
         POST=[(CREATE, permissions.RESOURCE_TASK_INSTANCE)],
         DELETE=[(DELETE, permissions.RESOURCE_XCOM)],
     )
+    @requires_feature(ENABLE_XCOM)
     @expose("/xcom", methods=["GET", "POST", "DELETE"])
     @csrf.exempt
     def xcom(self):

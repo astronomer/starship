@@ -13,6 +13,7 @@ and an HTTP `status_code`. The `error` key will contain a message describing the
 | **`POST` Integrity Error**        | 409             | ```{"error": "Integrity Error (Duplicate Record?)", "error_message": ..., "kwargs": ...}``` |
 | **`POST` Data Error**             | 400             | ```{"error": "Data Error", "error_message": ..., "kwargs": ...}```                          |
 | **`POST` SQL Error**              | 400             | ```{"error": "SQL Error", "error_message": ..., "kwargs": ...}```                           |
+| **Endpoint disabled**             | 404             | ```{"error": "This endpoint is disabled. ...", "option": "enable_env_vars", "env_var": "AIRFLOW__STARSHIP__ENABLE_ENV_VARS"}``` |
 
 ## Airflow Version
 
@@ -75,6 +76,12 @@ OK
 
 Get the Environment Variables, which may be used to set Airflow Connections, Variables, or Configurations
 
+!!! warning "Disabled by default"
+    The response contains secrets, such as the metadata database connection, the Fernet key and `AIRFLOW_CONN_*` credentials.
+    The endpoint responds `404` unless `[starship] enable_env_vars` is set
+    (`AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True`), and requires read on Connections and Variables.
+    See the [FAQ](faq.md#features-disabled-by-default).
+
 ---
 
 ### `GET /api/starship/env_vars`
@@ -91,9 +98,35 @@ Get the Environment Variables, which may be used to set Airflow Connections, Var
 }
 ```
 
+## Telescope
+
+Run the [Telescope](https://github.com/astronomer/telescope) Airflow report, and return it or upload it to a pre-signed URL.
+
+!!! warning "Disabled by default"
+    The report contains the Airflow configuration without masking sensitive values, such as the metadata database connection and secret keys.
+    The endpoint responds `404` unless `[starship] enable_telescope` is set
+    (`AIRFLOW__STARSHIP__ENABLE_TELESCOPE=True`), and requires read on the Airflow configuration.
+    See the [FAQ](faq.md#features-disabled-by-default).
+
+---
+
+### `GET /api/starship/telescope`
+
+**Parameters:**
+
+| Field (*=Required) | Type | Description |
+| --- | --- | --- |
+| organization* | str | The organization name to associate with the report |
+| presigned_url | str | Upload the report to this URL instead of returning it |
+
 ## Variable
 
 Get Variables or set a Variable
+
+!!! warning "Disabled by default"
+    Variable values can hold secrets.
+    Every method of this endpoint responds `404` unless `[starship] enable_variables` is set (`AIRFLOW__STARSHIP__ENABLE_VARIABLES=True`).
+    See the [FAQ](faq.md#features-disabled-by-default).
 
 **Model:** `airflow.models.Variable`
 
@@ -193,6 +226,11 @@ Get Pools or set a Pool
 ## Connections
 
 Get Connections or set a Connection
+
+!!! warning "Disabled by default"
+    Connections hold credentials.
+    Every method of this endpoint responds `404` unless `[starship] enable_connections` is set (`AIRFLOW__STARSHIP__ENABLE_CONNECTIONS=True`).
+    See the [FAQ](faq.md#features-disabled-by-default).
 
 **Model:** `airflow.models.Connections`
 
@@ -582,6 +620,11 @@ Get and set TaskInstanceHistory records.
 
 Get, set or delete task logs.
 
+!!! warning "Disabled by default"
+    Task logs can hold secrets printed by tasks.
+    Every method of this endpoint responds `404` unless `[starship] enable_task_logs` is set (`AIRFLOW__STARSHIP__ENABLE_TASK_LOGS=True`).
+    See the [FAQ](faq.md#features-disabled-by-default).
+
 !!! danger "Experimental"
     This feature is considered experimental and subject to change.
 
@@ -653,6 +696,11 @@ Get, set or delete task logs.
 ## XCom
 
 Get, set or delete XComs.
+
+!!! warning "Disabled by default"
+    XCom values can hold secrets returned by tasks.
+    Every method of this endpoint responds `404` unless `[starship] enable_xcom` is set (`AIRFLOW__STARSHIP__ENABLE_XCOM=True`).
+    See the [FAQ](faq.md#features-disabled-by-default).
 
 !!! danger "Experimental"
     This feature is considered experimental and subject to change.

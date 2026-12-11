@@ -53,6 +53,58 @@ class ConflictError(HttpError):
         super().__init__(msg, 409)
 
 
+STARSHIP_CONFIG_SECTION = "starship"
+ENABLE_TELESCOPE = "enable_telescope"
+"""`[starship] enable_telescope` turns on `/telescope`, whose report includes the unmasked Airflow configuration"""
+ENABLE_ENV_VARS = "enable_env_vars"
+"""`[starship] enable_env_vars` turns on `/env_vars`, which returns every environment variable, secrets included"""
+ENABLE_VARIABLES = "enable_variables"
+"""`[starship] enable_variables` turns on `/variables`, whose values can hold secrets"""
+ENABLE_CONNECTIONS = "enable_connections"
+"""`[starship] enable_connections` turns on `/connections`, which returns connection credentials"""
+ENABLE_XCOM = "enable_xcom"
+"""`[starship] enable_xcom` turns on `/xcom`, whose values can hold secrets returned by tasks"""
+ENABLE_TASK_LOGS = "enable_task_logs"
+"""`[starship] enable_task_logs` turns on `/task_log`, whose logs can hold secrets printed by tasks"""
+
+
+def feature_env_var(option: str) -> str:
+    """The environment variable that sets a `[starship]` option
+
+    >>> feature_env_var(ENABLE_ENV_VARS)
+    'AIRFLOW__STARSHIP__ENABLE_ENV_VARS'
+    """
+    return f"AIRFLOW__{STARSHIP_CONFIG_SECTION.upper()}__{option.upper()}"
+
+
+class FeatureDisabledError(NotFoundError):
+    """Not Found 404, for an endpoint switched off by a `[starship]` option"""
+
+    def __init__(self, option: str):
+        self.option = option
+        self.env_var = feature_env_var(option)
+        super().__init__(
+            f"This endpoint is disabled. To enable it, set [{STARSHIP_CONFIG_SECTION}] {option} = True "
+            f"in the Airflow configuration (environment variable {self.env_var}=True)."
+        )
+
+    def to_dict(self) -> "Dict[str, str]":
+        return {"error": self.msg, "option": self.option, "env_var": self.env_var}
+
+
+def is_feature_enabled(option: str) -> bool:
+    """Read a `[starship]` option on every call, so a changed setting applies without a reimport. Off unless set."""
+    from airflow.configuration import conf
+
+    return conf.getboolean(STARSHIP_CONFIG_SECTION, option, fallback=False)
+
+
+def check_feature_enabled(option: str) -> None:
+    """Raise `FeatureDisabledError` unless the `[starship]` option is on"""
+    if not is_feature_enabled(option):
+        raise FeatureDisabledError(option)
+
+
 # Cloud metadata endpoints outside the link-local range (AWS IMDS over IPv6, Alibaba Cloud, Azure WireServer)
 _BLOCKED_PROXY_ADDRESSES = {"fd00:ec2::254", "100.100.100.200", "168.63.129.16"}
 
