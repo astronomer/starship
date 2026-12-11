@@ -27,7 +27,7 @@ gcloud composer environments run <ENVIRONMENT_NAME> --location <LOCATION> users 
 
 **Which permissions does a user need to use Starship?**
 
-_The `Admin` role has everything Starship needs. Custom roles need read access to the Airflow configuration for every Starship request. On top of that, each page needs the permission matching what it reads or writes: for example, migrating connections needs read, create and delete on Connections, and the Env Vars page needs read on both Connections and Variables._
+_The `Admin` role has everything Starship needs. Custom roles need read access to the Airflow configuration for every Starship request, including loading the Starship UI itself. On top of that, each page needs the permission matching what it reads or writes: for example, migrating connections needs read, create and delete on Connections, and the Env Vars page needs read on both Connections and Variables._
 
 _DAG history migrations need write access to DAG runs, task instances and XComs. On Airflow 3, this includes create on XComs, matching Airflow's own XCom API. On Airflow 2, FAB has no XCom create permission, so Starship checks create on Task Instances instead._
 
@@ -36,6 +36,8 @@ _DAG history migrations need write access to DAG runs, task instances and XComs.
 **Is Airflow 3 supported?**
 
 _Yes, Airflow 3 is supported by Starship since version 2.7.0._
+
+_The Starship UI on Airflow 3 needs Airflow 3.1.1 or later. The UI's files are only served to signed-in users with access to Starship, and Airflow 3.0.x and 3.1.0 do not accept the browser's session for them, so the page does not load there._
 
 ## Migrate to Airflow 3
 

@@ -55,6 +55,8 @@ pip install astronomer-starship
 | OSS Airflow VM      | ✅                      |
 | Astronomer Products | ✅                      |
 
+On Airflow 3, the Starship UI needs Airflow 3.1.1 or later, see the [FAQ](./faq#airflow-3-support).
+
 ## Supported Airflow Features
 
 The following Airflow features are supported by the current version of Starship when running

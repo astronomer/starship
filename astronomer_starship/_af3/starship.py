@@ -26,18 +26,39 @@ async def serve_index():
     return FileResponse(STATIC_DIR / "index.html", media_type="text/html")
 
 
-@starship_app.get("/assets/{filename:path}")
-async def serve_assets(filename: str):
-    file_path = ASSETS_DIR / filename
-    if not file_path.exists() or not file_path.is_file():
-        return Response(
-            content=f"Static asset not found: {filename}. The requested file does not exist in the Starship assets directory.",
-            status_code=404,
-        )
+def _resolve_asset(filename: str) -> Optional[Path]:
+    """The file `filename` names inside the assets folder, or None if there is no such file there.
 
-    if filename.endswith(".js"):
+    `filename` comes straight from the request path, so joining it to the assets folder is not enough: `..` segments,
+    an absolute path or a symlink can each lead outside the folder. Resolve the path first, then require the result to
+    be inside the resolved assets folder.
+    """
+    try:
+        assets_dir = ASSETS_DIR.resolve()
+        file_path = (assets_dir / filename).resolve()
+        file_path.relative_to(assets_dir)
+    except (OSError, ValueError):
+        # ValueError: the path is outside the assets folder, or holds a null byte
+        return None
+    return file_path if file_path.is_file() else None
+
+
+# Airflow mounts plugin FastAPI apps without auth, so the route declares the Starship permission itself.
+# The browser loads these files without an Authorization header, only with the Airflow session cookie. Airflow's
+# `get_user` accepts that cookie from Airflow 3.1.1 on; on 3.0.x and 3.1.0 these requests get a 401.
+@starship_app.get(
+    "/assets/{filename:path}",
+    dependencies=[Depends(requires_access_configuration("GET"))],
+)
+async def serve_assets(filename: str):
+    file_path = _resolve_asset(filename)
+    if file_path is None:
+        # the requested path is not repeated in the response
+        return Response(content="Static asset not found", status_code=404, media_type="text/plain")
+
+    if file_path.suffix == ".js":
         media_type = "application/javascript"
-    elif filename.endswith(".css"):
+    elif file_path.suffix == ".css":
         media_type = "text/css"
     else:
         media_type = "application/octet-stream"
