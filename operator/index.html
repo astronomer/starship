@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../starship.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -627,6 +627,17 @@
     <span class="md-ellipsis">
       
         Connection kwargs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dag-history-kwargs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        DAG history kwargs
       
     </span>
   </a>
@@ -1241,6 +1252,28 @@ from the local metadata DB, exactly as it did in prior releases.</p>
 <td>Legacy alias for <code>target_http_conn_id</code></td>
 <td><code>None</code></td>
 <td>Kept for backward compatibility</td>
+</tr>
+</tbody>
+</table>
+<h3 id="dag-history-kwargs">DAG history kwargs<a class="headerlink" href="#dag-history-kwargs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Kwarg</th>
+<th>Purpose</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dag_run_limit</code></td>
+<td>Number of most recent DAG runs to migrate per DAG</td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>unpause_dag_in_target</code></td>
+<td>Unpause each DAG in the target after its history is migrated</td>
+<td><code>False</code></td>
 </tr>
 </tbody>
 </table>
@@ -2068,7 +2101,7 @@ from the local metadata DB, exactly as it did in prior releases.</p>
 
 
 <a href="#astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StarshipAirflowMigrationDAG</span><span class="p">(</span><span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(http_conn_id)">http_conn_id</span></span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(variables)">variables</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(pools)">pools</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(connections)">connections</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(dag_ids)">dag_ids</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(source_http_conn_id)">source_http_conn_id</span></span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(target_http_conn_id)">target_http_conn_id</span></span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="o">**</span><span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(**kwargs)">kwargs</span></span><span class="p">)</span>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">StarshipAirflowMigrationDAG</span><span class="p">(</span><span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(http_conn_id)">http_conn_id</span></span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(variables)">variables</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(pools)">pools</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(connections)">connections</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(dag_ids)">dag_ids</span></span><span class="p">:</span> <span class="n"><span title="typing.List">List</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(source_http_conn_id)">source_http_conn_id</span></span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(target_http_conn_id)">target_http_conn_id</span></span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(dag_run_limit)">dag_run_limit</span></span><span class="p">:</span> <span class="n"><span title="int">int</span></span> <span class="o">=</span> <span class="mi">10</span><span class="p">,</span> <span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(unpause_dag_in_target)">unpause_dag_in_target</span></span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span> <span class="o">**</span><span class="n"><span title="astronomer_starship.providers.starship.operators.starship.StarshipAirflowMigrationDAG(**kwargs)">kwargs</span></span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -2252,10 +2285,10 @@ access needs no connection, so this is a no-op on Airflow 2.</p>
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.path", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.instant", "navigation.instant.progress", "toc.follow", "toc.integrate", "content.tabs.link", "content.action.edit", "content.code.copy", "search.share", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.path", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.instant", "navigation.instant.progress", "toc.follow", "toc.integrate", "content.tabs.link", "content.action.edit", "content.code.copy", "search.share", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

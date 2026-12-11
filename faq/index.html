@@ -21,7 +21,7 @@
       
       
       <link rel="icon" href="../starship.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -29,10 +29,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -523,6 +523,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#permissions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Permissions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#airflow-3-support" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -740,9 +751,14 @@
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>gcloud<span class="w"> </span>config<span class="w"> </span><span class="nb">set</span><span class="w"> </span>project<span class="w"> </span>&lt;PROJECT_NAME&gt;
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>gcloud<span class="w"> </span>composer<span class="w"> </span>environments<span class="w"> </span>run<span class="w"> </span>&lt;ENVIRONMENT_NAME&gt;<span class="w"> </span>--location<span class="w"> </span>&lt;LOCATION&gt;<span class="w"> </span>users<span class="w"> </span>add-role<span class="w"> </span>--<span class="w"> </span>-e<span class="w"> </span>&lt;USER_EMAIL&gt;<span class="w"> </span>-r<span class="w"> </span>Admin
 </code></pre></div>
+<h2 id="permissions">Permissions<a class="headerlink" href="#permissions" title="Permanent link">&para;</a></h2>
+<p><strong>Which permissions does a user need to use Starship?</strong></p>
+<p><em>The <code>Admin</code> role has everything Starship needs. Custom roles need read access to the Airflow configuration for every Starship request, including loading the Starship UI itself. On top of that, each page needs the permission matching what it reads or writes: for example, migrating connections needs read, create and delete on Connections, and the Env Vars page needs read on both Connections and Variables.</em></p>
+<p><em>DAG history migrations need write access to DAG runs, task instances and XComs. On Airflow 3, this includes create on XComs, matching Airflow's own XCom API. On Airflow 2, FAB has no XCom create permission, so Starship checks create on Task Instances instead.</em></p>
 <h2 id="airflow-3-support">Airflow 3 support<a class="headerlink" href="#airflow-3-support" title="Permanent link">&para;</a></h2>
 <p><strong>Is Airflow 3 supported?</strong></p>
 <p><em>Yes, Airflow 3 is supported by Starship since version 2.7.0.</em></p>
+<p><em>The Starship UI on Airflow 3 needs Airflow 3.1.1 or later. The UI's files are only served to signed-in users with access to Starship, and Airflow 3.0.x and 3.1.0 do not accept the browser's session for them, so the page does not load there.</em></p>
 <h2 id="migrate-to-airflow-3">Migrate to Airflow 3<a class="headerlink" href="#migrate-to-airflow-3" title="Permanent link">&para;</a></h2>
 <p><strong>Can I use Starship to migrate from Airflow 2 to Airflow 3?</strong></p>
 <p><em>No, Starship should only be used for migrating between two instances of Airflow running the same Airflow and Starship version.</em></p>
@@ -809,10 +825,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.path", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.instant", "navigation.instant.progress", "toc.follow", "toc.integrate", "content.tabs.link", "content.action.edit", "content.code.copy", "search.share", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.path", "navigation.sections", "navigation.tabs", "navigation.tabs.sticky", "navigation.top", "navigation.instant", "navigation.instant.progress", "toc.follow", "toc.integrate", "content.tabs.link", "content.action.edit", "content.code.copy", "search.share", "search.highlight", "search.suggest"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
