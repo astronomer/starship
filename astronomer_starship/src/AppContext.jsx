@@ -28,10 +28,6 @@ const initialState = {
   deploymentId: null,
   organizationId: null,
 
-  // Telescope
-  telescopeOrganizationId: '',
-  telescopePresignedUrl: '',
-
   // DAG History settings
   limit: 100,
   batchSize: 10,
@@ -101,10 +97,6 @@ function reducer(state, action) {
         organizationId: action.organizationId,
         deploymentId: action.deploymentId || state.deploymentId,
       };
-    case 'set-telescope-org':
-      return { ...state, telescopeOrganizationId: action.telescopeOrganizationId };
-    case 'set-telescope-presigned-url':
-      return { ...state, telescopePresignedUrl: action.telescopePresignedUrl };
     case 'set-limit':
       return { ...state, limit: action.limit };
     case 'set-batch-size':
@@ -231,16 +223,5 @@ export function useDagHistoryConfig() {
       batchSize: state.batchSize,
     }),
     [state.limit, state.batchSize],
-  );
-}
-
-export function useTelescopeConfig() {
-  const state = useAppState();
-  return useMemo(
-    () => ({
-      telescopeOrganizationId: state.telescopeOrganizationId,
-      telescopePresignedUrl: state.telescopePresignedUrl,
-    }),
-    [state.telescopeOrganizationId, state.telescopePresignedUrl],
   );
 }

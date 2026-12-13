@@ -17,8 +17,6 @@ import {
   VStack,
 } from '@chakra-ui/react';
 import { RepeatIcon } from '@chakra-ui/icons';
-import { IoTelescopeOutline } from 'react-icons/io5';
-import { NavLink } from 'react-router-dom';
 import axios from 'axios';
 import { useAppState, useAppDispatch } from '../AppContext';
 import SetupStep from '../component/SetupStep';
@@ -175,9 +173,6 @@ export default function SetupPage() {
           </Text>
         </Box>
         <HStack>
-          <Button size="sm" leftIcon={<IoTelescopeOutline />} as={NavLink} to="/telescope" variant="outline">
-            Telescope
-          </Button>
           <Button size="sm" leftIcon={<RepeatIcon />} onClick={resetDialog.onOpen} variant="outline" colorScheme="red">
             Reset
           </Button>

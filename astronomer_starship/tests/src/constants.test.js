@@ -4,7 +4,6 @@ import constants, { ROUTES } from '../../src/constants';
 describe('API Route Constants', () => {
   test('all API routes start with /api/starship/', () => {
     const apiRoutes = [
-      constants.TELESCOPE_ROUTE,
       constants.ENV_VAR_ROUTE,
       constants.POOL_ROUTE,
       constants.CONNECTIONS_ROUTE,
@@ -22,10 +21,6 @@ describe('API Route Constants', () => {
 
   test('constants object is frozen', () => {
     expect(Object.isFrozen(constants)).toBe(true);
-  });
-
-  test('TELESCOPE_ROUTE is defined', () => {
-    expect(constants.TELESCOPE_ROUTE).toBe('/api/starship/telescope');
   });
 
   test('ENV_VAR_ROUTE is defined', () => {
@@ -95,9 +90,5 @@ describe('Navigation Route Constants', () => {
 
   test('DAGS route is defined', () => {
     expect(ROUTES.DAGS).toBe('dags');
-  });
-
-  test('TELESCOPE route is defined', () => {
-    expect(ROUTES.TELESCOPE).toBe('telescope');
   });
 });

@@ -43,7 +43,7 @@ This is the central architectural pattern. Starship supports both Airflow 2 and 
 - `astronomer_starship/_af2/` — Airflow 2 implementation. UI is a Flask `BaseView` registered via `flask_blueprints` + `appbuilder_views`. Auth uses `airflow.www.auth.has_access` with FAB permissions.
 - `astronomer_starship/_af3/` — Airflow 3 implementation. UI is a `FastAPI` app registered via the plugin's `fastapi_apps` + `external_views`. Auth differs accordingly.
 - `astronomer_starship/starship.py` and `starship_api.py` — thin top-level shims that import from `compat/`. These are what the entry points in `pyproject.toml` point at.
-- `astronomer_starship/common.py` — Airflow-version-agnostic helpers (`HttpError`, `get_kwargs_fn`, `telescope`, attr descriptors).
+- `astronomer_starship/common.py` — Airflow-version-agnostic helpers (`HttpError`, `get_kwargs_fn`, attr descriptors).
 
 **When adding/changing API behavior, you almost always need to touch BOTH `_af2/` and `_af3/` mirror files.** The `StarshipCompatabilityLayer` in each subpackage encapsulates the version-specific ORM differences (e.g., model field names that changed between AF2 and AF3).
 
@@ -58,7 +58,7 @@ The React app talks to the *target* Airflow via a `/proxy` endpoint on the *sour
 
 ### Frontend
 
-- `astronomer_starship/src/` — React 18 + Chakra UI + react-router. Pages in `src/pages/` (SetupPage, VariablesPage, ConnectionsPage, PoolsPage, EnvVarsPage, DAGHistoryPage, TelescopePage). Reusable components in `src/component/`.
+- `astronomer_starship/src/` — React 18 + Chakra UI + react-router. Pages in `src/pages/` (SetupPage, VariablesPage, ConnectionsPage, PoolsPage, EnvVarsPage, DAGHistoryPage). Reusable components in `src/component/`.
 - `index.html` is the dev entrypoint; `vite build` outputs to `astronomer_starship/static/` which is shipped in the wheel via `[tool.setuptools.package-data]`.
 - The AF2 plugin serves the React app via Flask template `templates/index.html`; the AF3 plugin serves `static/index.html` directly via FastAPI `FileResponse`.
 

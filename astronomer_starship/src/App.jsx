@@ -15,7 +15,6 @@ const ConnectionsPage = lazy(() => import('./pages/ConnectionsPage'));
 const PoolsPage = lazy(() => import('./pages/PoolsPage'));
 const EnvVarsPage = lazy(() => import('./pages/EnvVarsPage'));
 const DAGHistoryPage = lazy(() => import('./pages/DAGHistoryPage'));
-const TelescopePage = lazy(() => import('./pages/TelescopePage'));
 
 // Loading fallback for lazy-loaded pages
 function PageLoader() {
@@ -145,7 +144,6 @@ const router = createHashRouter([
       { path: ROUTES.POOLS, element: <PoolsPage /> },
       { path: ROUTES.ENV_VARS, element: <EnvVarsPage /> },
       { path: ROUTES.DAGS, element: <DAGHistoryPage /> },
-      { path: ROUTES.TELESCOPE, element: <TelescopePage /> },
     ],
   },
 ]);
