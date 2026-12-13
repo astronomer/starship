@@ -144,7 +144,7 @@ const router = createHashRouter([
       { path: ROUTES.POOLS, element: <PoolsPage /> },
       { path: ROUTES.ENV_VARS, element: <EnvVarsPage /> },
       { path: ROUTES.DAGS, element: <DAGHistoryPage /> },
-      { path: '*', element: <Navigate to={ROUTES.SETUP} replace /> },
+      { path: '*', element: <Navigate to={`/${ROUTES.SETUP}`} replace /> },
     ],
   },
 ]);
