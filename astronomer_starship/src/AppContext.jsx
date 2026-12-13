@@ -149,7 +149,9 @@ function getInitialState() {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved);
-      return { ...initialState, ...parsed };
+      // Keep only known keys, so settings of removed features are dropped
+      const known = Object.fromEntries(Object.entries(parsed).filter(([key]) => key in initialState));
+      return { ...initialState, ...known };
     }
   } catch {
     // Ignore localStorage errors
