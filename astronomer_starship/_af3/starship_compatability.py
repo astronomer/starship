@@ -161,7 +161,7 @@ class StarshipAirflow30(StarshipAirflow):
             },
         }
 
-    def get_dags(self):
+    def get_dags(self, allowed_dag_ids=None):
         from airflow.models import DagModel
 
         try:
@@ -170,6 +170,9 @@ class StarshipAirflow30(StarshipAirflow):
                 for attr_desc in self.dag_attrs().values()
                 if attr_desc["attr"] is not None
             ]
+            query = self.session.query(*fields)
+            if allowed_dag_ids is not None:
+                query = query.filter(DagModel.dag_id.in_(allowed_dag_ids))
 
             return json.loads(
                 json.dumps(
@@ -186,7 +189,7 @@ class StarshipAirflow30(StarshipAirflow):
                             )
                             for attr, attr_desc in self.dag_attrs().items()
                         }
-                        for result in self.session.query(*fields).all()
+                        for result in query.all()
                     ],
                     default=str,
                 )

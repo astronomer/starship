@@ -8,7 +8,7 @@ from airflow.plugins_manager import AirflowPlugin
 from airflow.security import permissions
 from airflow.www import auth
 from airflow.www.app import csrf
-from flask import Blueprint, Response, jsonify, request
+from flask import Blueprint, Response, current_app, g, jsonify, request
 from flask_appbuilder import BaseView, expose
 
 from astronomer_starship._af2.starship_compatability import (
@@ -219,7 +219,7 @@ class StarshipApi(BaseView):
     def dags(self):
         starship_compat = StarshipCompatabilityLayer()
         return starship_route(
-            get=starship_compat.get_dags,
+            get=lambda: starship_compat.get_dags(current_app.appbuilder.sm.get_readable_dag_ids(g.user) or ()),
             patch=starship_compat.set_dag_is_paused,
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.dag_attrs()),
         )

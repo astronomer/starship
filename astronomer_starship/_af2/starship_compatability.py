@@ -155,8 +155,8 @@ class StarshipAirflow(BaseStarshipAirflow):
             },
         }
 
-    def get_dags(self):
-        """Get all DAGs"""
+    def get_dags(self, allowed_dag_ids=None):
+        """Get DAG metadata for the requested authorization scope."""
         from airflow.models import DagModel
 
         try:
@@ -165,6 +165,9 @@ class StarshipAirflow(BaseStarshipAirflow):
                 for attr_desc in self.dag_attrs().values()
                 if attr_desc["attr"] is not None
             ]
+            query = self.session.query(*fields)
+            if allowed_dag_ids is not None:
+                query = query.filter(DagModel.dag_id.in_(allowed_dag_ids))
             # py36/sqlalchemy1.3 doesn't like label?
             # noinspection PyUnresolvedReferences
             return json.loads(
@@ -183,7 +186,7 @@ class StarshipAirflow(BaseStarshipAirflow):
                             )
                             for attr, attr_desc in self.dag_attrs().items()
                         }
-                        for result in self.session.query(*fields).all()
+                        for result in query.all()
                     ],
                     default=str,
                 )
