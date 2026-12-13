@@ -31,6 +31,8 @@ _The `Admin` role has everything Starship needs. Custom roles need read access t
 
 _DAG history migrations need write access to DAG runs, task instances and XComs. On Airflow 3, this includes create on XComs, matching Airflow's own XCom API. On Airflow 2, FAB has no XCom create permission, so Starship checks create on Task Instances instead._
 
+_On Airflow 2, reading DAG runs, task instances, task history, logs, or XComs also requires read access to the selected DAG. Writes require edit access to every DAG in the request._
+
 ## Airflow 3 support
 
 **Is Airflow 3 supported?**

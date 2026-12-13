@@ -16,6 +16,8 @@ from airflow.security import permissions  # noqa: E402
 from flask import Flask  # noqa: E402
 
 from astronomer_starship._af2 import starship_api  # noqa: E402
+from astronomer_starship._af2.starship_compatability import StarshipCompatabilityLayer  # noqa: E402
+from astronomer_starship.common import HttpError  # noqa: E402
 
 SM = FabAirflowSecurityManagerOverride
 CONFIG_READ = (permissions.ACTION_CAN_READ, permissions.RESOURCE_CONFIG)
@@ -45,6 +47,18 @@ class FakeSecurityManager:
 
 class FakeCompat:
     def __getattr__(self, name):
+        batch_key = {
+            "dag_runs_attrs": "dag_runs",
+            "task_instances_attrs": "task_instances",
+            "task_instance_history_attrs": "task_instances",
+        }.get(name)
+        if batch_key:
+            return lambda: {
+                "dag_id": {"methods": [("GET", True), ("DELETE", True)]},
+                batch_key: {"methods": [("POST", True)]},
+            }
+        if name in {"task_log_attrs", "xcom_attrs"}:
+            return lambda: {"dag_id": {"methods": [("GET", True), ("POST", True), ("DELETE", True)]}}
         if name.endswith("_attrs"):
             return lambda: {}
         return lambda **kwargs: {}
@@ -110,7 +124,7 @@ def test_viewer_keeps_baseline_access(client_as):
     client = client_as(VIEWER)
     assert client.get("/health").status_code == 200
     assert client.get("/dags").status_code == 200
-    assert client.get("/dag_runs").status_code == 200
+    assert client.get("/dag_runs", query_string={"dag_id": "a"}).status_code == 200
 
 
 def test_no_config_read_is_denied_everywhere(client_as):
@@ -139,7 +153,8 @@ def test_no_config_read_is_denied_everywhere(client_as):
     ],
 )
 def test_op_can_write(client_as, method, path):
-    res = client_as(OP).open(path, method=method, json={})
+    payload = {"dag_id": "a", "dag_runs": [{"dag_id": "a"}], "task_instances": [{"dag_id": "a"}]}
+    res = client_as(OP).open(path, method=method, json=payload)
     assert res.status_code == 200, res.text
 
 
@@ -157,6 +172,50 @@ def test_dag_id_in_query_and_body_must_match(client_as):
     edit_a = VIEWER | {(permissions.ACTION_CAN_EDIT, permissions.resource_name_for_dag("a"))}
     res = client_as(edit_a).patch("/dags?dag_id=a", json={"dag_id": "b"})
     assert res.status_code == 403
+
+
+@pytest.mark.parametrize("path", ["/dag_runs", "/task_instances", "/task_instance_history", "/task_log", "/xcom"])
+def test_reads_require_access_to_the_requested_dag(client_as, path):
+    scoped = {p for p in OP if p[1] != permissions.RESOURCE_DAG}
+    scoped.add((permissions.ACTION_CAN_READ, permissions.resource_name_for_dag("a")))
+    client = client_as(scoped)
+    assert client.get(path, query_string={"dag_id": "a"}).status_code == 200
+    assert client.get(path, query_string={"dag_id": "b"}).status_code == 403
+
+
+@pytest.mark.parametrize(
+    "path, batch_key",
+    [("/dag_runs", "dag_runs"), ("/task_instances", "task_instances"), ("/task_instance_history", "task_instances")],
+)
+def test_import_requires_edit_access_to_every_dag(client_as, path, batch_key):
+    scoped = {p for p in OP if p[1] != permissions.RESOURCE_DAG}
+    scoped.add((permissions.ACTION_CAN_EDIT, permissions.resource_name_for_dag("a")))
+    client = client_as(scoped)
+    assert client.post(path, json={batch_key: [{"dag_id": "a"}]}).status_code == 200
+    assert client.post(path, json={batch_key: [{"dag_id": "a"}, {"dag_id": "b"}]}).status_code == 403
+    assert client.post(path, json={batch_key: [{"dag_id": "a"}, {}]}).status_code == 400
+
+
+@pytest.mark.parametrize("method, path", [("DELETE", "/dag_runs"), ("POST", "/task_log"), ("DELETE", "/xcom")])
+def test_individual_writes_require_dag_edit(client_as, method, path):
+    scoped = {p for p in OP if p[1] != permissions.RESOURCE_DAG}
+    scoped.add((permissions.ACTION_CAN_READ, permissions.resource_name_for_dag("a")))
+    assert client_as(scoped).open(path, method=method, query_string={"dag_id": "a"}).status_code == 403
+    scoped.add((permissions.ACTION_CAN_EDIT, permissions.resource_name_for_dag("a")))
+    assert client_as(scoped).open(path, method=method, query_string={"dag_id": "a"}).status_code == 200
+
+
+def test_task_log_identifiers_remain_single_path_segments(monkeypatch):
+    monkeypatch.setenv("ASTRONOMER_ENVIRONMENT", "local")
+    compat = StarshipCompatabilityLayer("2.11.0")
+    selectors = {"dag_id": "a", "run_id": "manual__2026-01-01T00:00:00+00:00", "task_id": "task", "map_index": -1}
+    path, _ = compat._task_log_path(try_number=1, **selectors)
+    assert "/dag_id=a/run_id=manual__2026-01-01T00:00:00+00:00/task_id=task/" in path
+
+    selectors["task_id"] = "nested/task"
+    with pytest.raises(HttpError) as error:
+        compat._task_log_path(try_number=1, **selectors)
+    assert error.value.status_code == 400
 
 
 def test_env_vars_needs_connection_and_variable_read(client_as):

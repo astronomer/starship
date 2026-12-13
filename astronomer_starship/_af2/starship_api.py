@@ -52,6 +52,32 @@ def _crud_access(resource, *methods):
     return requires_access(**{method: [(actions[method], resource)] for method in methods})
 
 
+def _dag_scoped_kwargs(*, request_method, args, json, attrs, batch_key=None):
+    """Check DAG access on the arguments the handler will use, including every imported record."""
+    try:
+        kwargs = get_kwargs_fn(request_method=request_method, args=args, json=json, attrs=attrs)
+    except RuntimeError as e:
+        raise HttpError(str(e), 400) from e
+
+    if request_method == "POST" and batch_key:
+        records = kwargs.get(batch_key)
+        if not isinstance(records, list) or not records or any(not isinstance(record, dict) for record in records):
+            raise HttpError(f"'{batch_key}' must be a non-empty list of objects", 400)
+        dag_ids = [record.get("dag_id") for record in records]
+    else:
+        dag_ids = [kwargs.get("dag_id")]
+
+    if any(not isinstance(dag_id, str) or not dag_id.strip() or dag_id == "~" for dag_id in dag_ids):
+        raise HttpError("Each record must target a specific DAG with a valid 'dag_id'", 400)
+
+    security_manager = flask.current_app.appbuilder.sm
+    dag_permissions = [(READ if request_method == "GET" else EDIT, permissions.RESOURCE_DAG)]
+    if not all(security_manager.check_authorization(dag_permissions, dag_id) for dag_id in set(dag_ids)):
+        raise HttpError("Forbidden", 403)
+
+    return kwargs
+
+
 def starship_route(  # noqa: C901
     get=None,
     post=None,
@@ -72,6 +98,8 @@ def starship_route(  # noqa: C901
             if kwargs_fn
             else {}
         )
+    except HttpError as e:
+        return jsonify({"error": e.msg}), e.status_code
     except RuntimeError as e:
         return jsonify({"error": e}), 400
     except Exception as e:
@@ -233,7 +261,7 @@ class StarshipApi(BaseView):
             get=starship_compat.get_dag_runs,
             post=starship_compat.set_dag_runs,
             delete=starship_compat.delete_dag_runs,
-            kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.dag_runs_attrs()),
+            kwargs_fn=partial(_dag_scoped_kwargs, attrs=starship_compat.dag_runs_attrs(), batch_key="dag_runs"),
         )
 
     @_crud_access(permissions.RESOURCE_TASK_INSTANCE, "GET", "POST")
@@ -244,7 +272,9 @@ class StarshipApi(BaseView):
         return starship_route(
             get=starship_compat.get_task_instances,
             post=starship_compat.set_task_instances,
-            kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.task_instances_attrs()),
+            kwargs_fn=partial(
+                _dag_scoped_kwargs, attrs=starship_compat.task_instances_attrs(), batch_key="task_instances"
+            ),
         )
 
     @_crud_access(permissions.RESOURCE_TASK_INSTANCE, "GET", "POST")
@@ -255,7 +285,9 @@ class StarshipApi(BaseView):
         return starship_route(
             get=starship_compat.get_task_instance_history,
             post=starship_compat.set_task_instance_history,
-            kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.task_instance_history_attrs()),
+            kwargs_fn=partial(
+                _dag_scoped_kwargs, attrs=starship_compat.task_instance_history_attrs(), batch_key="task_instances"
+            ),
         )
 
     # FAB has no create or delete permission for task logs, and no create permission for XComs.
@@ -273,7 +305,7 @@ class StarshipApi(BaseView):
             get=starship_compat.get_task_log,
             post=starship_compat.set_task_log,
             delete=starship_compat.delete_task_log,
-            kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.task_log_attrs()),
+            kwargs_fn=partial(_dag_scoped_kwargs, attrs=starship_compat.task_log_attrs()),
         )
 
     @requires_access(
@@ -289,7 +321,7 @@ class StarshipApi(BaseView):
             get=starship_compat.get_xcom,
             post=starship_compat.set_xcom,
             delete=starship_compat.delete_xcom,
-            kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.xcom_attrs()),
+            kwargs_fn=partial(_dag_scoped_kwargs, attrs=starship_compat.xcom_attrs()),
         )
 
 
