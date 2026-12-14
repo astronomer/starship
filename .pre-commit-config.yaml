@@ -58,3 +58,4 @@ repos:
         language: system
         types_or: [javascript, jsx, css, json]
         files: ^astronomer_starship/(src|tests)/
+        require_serial: true
