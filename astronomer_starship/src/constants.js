@@ -1,5 +1,4 @@
 const constants = Object.freeze({
-  TELESCOPE_ROUTE: '/api/starship/telescope',
   ENV_VAR_ROUTE: '/api/starship/env_vars',
   POOL_ROUTE: '/api/starship/pools',
   CONNECTIONS_ROUTE: '/api/starship/connections',
@@ -21,7 +20,6 @@ export const ROUTES = Object.freeze({
   POOLS: 'pools',
   ENV_VARS: 'env',
   DAGS: 'dags',
-  TELESCOPE: 'telescope',
 });
 
 export const updateDeploymentVariablesMutation = `

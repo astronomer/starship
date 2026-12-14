@@ -14,7 +14,7 @@ from flask_appbuilder import BaseView, expose
 from astronomer_starship._af2.starship_compatability import (
     StarshipCompatabilityLayer,
 )
-from astronomer_starship.common import HttpError, get_kwargs_fn, telescope
+from astronomer_starship.common import HttpError, get_kwargs_fn
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -145,15 +145,6 @@ class StarshipApi(BaseView):
             return "OK"
 
         return starship_route(get=ok)
-
-    @requires_config_read
-    @expose("/telescope", methods=["GET"])
-    @csrf.exempt
-    def telescope(self):
-        return telescope(
-            organization=request.args["organization"],
-            presigned_url=request.args.get("presigned_url", None),
-        )
 
     @requires_config_read
     @expose("/airflow_version", methods=["GET"])

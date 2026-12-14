@@ -19,7 +19,7 @@ from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 
 from astronomer_starship._af3.starship_compatability import StarshipAirflow, StarshipCompatabilityLayer
-from astronomer_starship.common import HttpError, get_kwargs_fn, telescope
+from astronomer_starship.common import HttpError, get_kwargs_fn
 
 if TYPE_CHECKING:
     from typing import Callable
@@ -213,14 +213,6 @@ class StarshipApi(FastAPI):
     @router.get("/health")
     def health():
         return "OK"
-
-    @router.get("/telescope")
-    @staticmethod
-    def telescope(organization: str, presigned_url: str | None = None):
-        return telescope(
-            organization=organization,
-            presigned_url=presigned_url,
-        )
 
     @router.get("/airflow_version")
     @staticmethod

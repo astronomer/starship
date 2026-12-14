@@ -105,7 +105,6 @@ exclude_dirs = ["tests"]
 skips = [
     "B301",
     "B403",
-    "B310", # urlopen in Aeroscope
     "B608", # SQL Injection in DAG History Migration
 ]
 
