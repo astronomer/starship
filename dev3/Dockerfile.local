@@ -15,4 +15,11 @@ RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
 COPY --chown=astro:astro --chmod=777 ./ /usr/local/airflow/starship
 RUN pip install --no-cache-dir -e /usr/local/airflow/starship
 
+# Turn on every Starship endpoint that is off by default because it can expose secrets
+ENV AIRFLOW__STARSHIP__ENABLE_VARIABLES=True \
+    AIRFLOW__STARSHIP__ENABLE_CONNECTIONS=True \
+    AIRFLOW__STARSHIP__ENABLE_ENV_VARS=True \
+    AIRFLOW__STARSHIP__ENABLE_XCOM=True \
+    AIRFLOW__STARSHIP__ENABLE_TASK_LOGS=True
+
 USER astro
