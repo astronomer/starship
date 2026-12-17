@@ -13,7 +13,7 @@ from airflow.providers.fab.auth_manager.security_manager.override import (  # no
     FabAirflowSecurityManagerOverride,
 )
 from airflow.security import permissions  # noqa: E402
-from flask import Flask  # noqa: E402
+from flask import Flask, g  # noqa: E402
 
 from astronomer_starship._af2 import starship_api  # noqa: E402
 
@@ -42,8 +42,19 @@ class FakeSecurityManager:
             return self.has_access(action, permissions.resource_name_for_dag(dag_id))
         return any(a == action and r.startswith(permissions.RESOURCE_DAG_PREFIX) for a, r in self.perms)
 
+    def get_readable_dag_ids(self, user):
+        return {
+            dag_id
+            for dag_id in ("a", "b")
+            if self.check_authorization([(permissions.ACTION_CAN_READ, permissions.RESOURCE_DAG)], dag_id)
+        }
+
 
 class FakeCompat:
+    @staticmethod
+    def get_dags(allowed_dag_ids):
+        return [{"dag_id": dag_id} for dag_id in sorted(allowed_dag_ids)]
+
     def __getattr__(self, name):
         if name.endswith("_attrs"):
             return lambda: {}
@@ -75,6 +86,11 @@ def client_as(monkeypatch):
     def make(perms):
         app = Flask(__name__)
         app.appbuilder = SimpleNamespace(sm=FakeSecurityManager(perms))
+
+        @app.before_request
+        def set_user():
+            g.user = object()
+
         view = starship_api.StarshipApi()
         for name in dir(view):
             route = getattr(view, name)
@@ -111,6 +127,12 @@ def test_viewer_keeps_baseline_access(client_as):
     assert client.get("/health").status_code == 200
     assert client.get("/dags").status_code == 200
     assert client.get("/dag_runs").status_code == 200
+
+
+def test_dag_listing_uses_readable_dags(client_as):
+    scoped = {p for p in VIEWER if p[1] != permissions.RESOURCE_DAG}
+    scoped.add((permissions.ACTION_CAN_READ, permissions.resource_name_for_dag("a")))
+    assert client_as(scoped).get("/dags").json == [{"dag_id": "a"}]
 
 
 def test_no_config_read_is_denied_everywhere(client_as):

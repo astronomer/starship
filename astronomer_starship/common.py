@@ -190,10 +190,12 @@ def results_to_list_via_attrs(results: "List[Any]", attrs: dict) -> "List[Dict[s
     )
 
 
-def generic_get_all(session: Session, qualname: str, attrs: dict) -> list:
+def generic_get_all(session: Session, qualname: str, attrs: dict, key_attr: str, allowed_keys=None) -> list:
     (_, thing_cls) = import_from_qualname(qualname)
-    results = session.query(thing_cls).all()
-    return results_to_list_via_attrs(results, attrs)
+    query = session.query(thing_cls)
+    if allowed_keys is not None:
+        query = query.filter(getattr(thing_cls, key_attr).in_(allowed_keys))
+    return results_to_list_via_attrs(query.all(), attrs)
 
 
 def generic_set_one(session: Session, qualname: str, attrs: dict, **kwargs):
@@ -338,8 +340,8 @@ class BaseStarshipAirflow:
     def pool_attrs(cls) -> "Dict[str, AttrDesc]":
         raise NotImplementedError("Subclasses must implement pool_attrs method")
 
-    def get_pools(self):
-        return generic_get_all(self.session, "airflow.models.Pool", self.pool_attrs())
+    def get_pools(self, allowed_keys=None):
+        return generic_get_all(self.session, "airflow.models.Pool", self.pool_attrs(), "pool", allowed_keys)
 
     def set_pool(self, **kwargs):
         return generic_set_one(self.session, "airflow.models.Pool", self.pool_attrs(), **kwargs)
@@ -352,8 +354,8 @@ class BaseStarshipAirflow:
     def variable_attrs(cls) -> "Dict[str, AttrDesc]":
         raise NotImplementedError("Subclasses must implement variable_attrs method")
 
-    def get_variables(self):
-        return generic_get_all(self.session, "airflow.models.Variable", self.variable_attrs())
+    def get_variables(self, allowed_keys=None):
+        return generic_get_all(self.session, "airflow.models.Variable", self.variable_attrs(), "key", allowed_keys)
 
     def set_variable(self, **kwargs):
         return generic_set_one(self.session, "airflow.models.Variable", self.variable_attrs(), **kwargs)
@@ -366,8 +368,10 @@ class BaseStarshipAirflow:
     def connection_attrs(cls) -> "Dict[str, AttrDesc]":
         raise NotImplementedError("Subclasses must implement connection_attrs method")
 
-    def get_connections(self):
-        return generic_get_all(self.session, "airflow.models.Connection", self.connection_attrs())
+    def get_connections(self, allowed_keys=None):
+        return generic_get_all(
+            self.session, "airflow.models.Connection", self.connection_attrs(), "conn_id", allowed_keys
+        )
 
     def set_connection(self, **kwargs):
         return generic_set_one(self.session, "airflow.models.Connection", self.connection_attrs(), **kwargs)
@@ -380,7 +384,7 @@ class BaseStarshipAirflow:
     def dag_attrs(cls) -> "Dict[str, AttrDesc]":
         raise NotImplementedError("Subclasses must implement dag_attrs method")
 
-    def get_dags(self):
+    def get_dags(self, allowed_dag_ids=None):
         raise NotImplementedError("Subclasses must implement get_dags method")
 
     def set_dag_is_paused(self, **kwargs):

@@ -24,7 +24,7 @@ class FakeCompat:
     def set_connection(self, **kwargs):
         return kwargs
 
-    def get_connections(self):
+    def get_connections(self, allowed_keys):
         return []
 
     def delete_connection(self, **kwargs):
@@ -52,6 +52,8 @@ class DagScopedAuthManager(SimpleAuthManager):
 
 @pytest.fixture
 def client_as(monkeypatch):
+    monkeypatch.setattr(SimpleAuthManager, "get_authorized_connections", lambda self, **kwargs: set(), raising=False)
+
     def make(role, auth_manager=SimpleAuthManager):
         monkeypatch.setattr("airflow.api_fastapi.core_api.security.get_auth_manager", auth_manager)
         monkeypatch.setattr(starship_api, "get_auth_manager", auth_manager)
@@ -91,6 +93,42 @@ def test_op_can_write_connections(client_as):
     res = client.post("/connections", json=CONNECTION)
     assert res.status_code == 200, res.text
     assert res.json() == CONNECTION
+
+
+@pytest.mark.parametrize(
+    "resource, scope_method, key",
+    [
+        ("dags", "get_authorized_dag_ids", "dag_id"),
+        ("connections", "get_authorized_connections", "conn_id"),
+        ("variables", "get_authorized_variables", "key"),
+        ("pools", "get_authorized_pools", "name"),
+    ],
+)
+@pytest.mark.parametrize("allowed_keys", [{"a"}, set()])
+def test_collection_routes_pass_only_authorized_keys(client_as, monkeypatch, resource, scope_method, key, allowed_keys):
+    monkeypatch.setattr(SimpleAuthManager, scope_method, lambda self, **kwargs: allowed_keys, raising=False)
+    monkeypatch.setattr(
+        FakeCompat, f"get_{resource}", lambda self, keys: [{key: item} for item in sorted(keys)], raising=False
+    )
+    res = client_as("op").get(f"/{resource}")
+    assert res.status_code == 200, res.text
+    assert res.json() == [{key: item} for item in sorted(allowed_keys)]
+
+
+def test_legacy_collection_authorization_checks_each_items_team(monkeypatch):
+    from types import SimpleNamespace
+
+    auth_manager = SimpleNamespace(is_authorized_connection=lambda *, details, **kwargs: details.team_name == "team_a")
+    session = SimpleNamespace(query=lambda _: SimpleNamespace(all=lambda: [("a",), ("b",)]))
+    model = SimpleNamespace(get_team_name=lambda key, **kwargs: f"team_{key}")
+    monkeypatch.setattr(starship_api, "get_auth_manager", lambda: auth_manager)
+    monkeypatch.setenv("AIRFLOW__CORE__MULTI_TEAM", "True")
+
+    compat = SimpleNamespace(session=session)
+    allowed = starship_api._authorized_collection_keys(
+        object(), compat, "connection", model, object(), starship_api.ConnectionDetails
+    )
+    assert allowed == {"a"}
 
 
 @pytest.mark.parametrize("denied", ["is_authorized_connection", "is_authorized_variable"])

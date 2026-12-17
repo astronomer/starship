@@ -4,7 +4,13 @@ from functools import partial
 from typing import TYPE_CHECKING, Annotated
 
 from airflow.api_fastapi.app import get_auth_manager
-from airflow.api_fastapi.auth.managers.models.resource_details import DagAccessEntity, DagDetails
+from airflow.api_fastapi.auth.managers.models.resource_details import (
+    ConnectionDetails,
+    DagAccessEntity,
+    DagDetails,
+    PoolDetails,
+    VariableDetails,
+)
 from airflow.api_fastapi.common.router import AirflowRouter
 from airflow.api_fastapi.core_api.security import (
     GetUserDep,
@@ -13,6 +19,8 @@ from airflow.api_fastapi.core_api.security import (
     requires_access_pool,
     requires_access_variable,
 )
+from airflow.configuration import conf
+from airflow.models import Connection, Pool, Variable
 from airflow.plugins_manager import AirflowPlugin
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -194,6 +202,26 @@ def requires_access_dags(method, access_entity=None):
     return inner
 
 
+def _authorized_collection_keys(user, compat, resource, model, key, details_cls):
+    """Use native collection authorization where available, with a per-item fallback on Airflow 3.0 and 3.1."""
+    auth_manager = get_auth_manager()
+    get_authorized = getattr(auth_manager, f"get_authorized_{resource}s", None)
+    if get_authorized is not None:
+        return get_authorized(user=user, method="GET") or set()
+
+    is_authorized = getattr(auth_manager, f"is_authorized_{resource}")
+    multi_team = conf.getboolean("core", "multi_team", fallback=False)
+    session = compat.session
+    allowed = set()
+    for (value,) in session.query(key).all():
+        details = details_cls(value)
+        if multi_team:
+            details.team_name = model.get_team_name(value, session=session)
+        if is_authorized(user=user, method="GET", details=details):
+            allowed.add(value)
+    return allowed
+
+
 router = AirflowRouter(
     tags=["Starship"],
     # Baseline for every route: users with access to the Airflow configuration.
@@ -249,9 +277,12 @@ class StarshipApi(FastAPI):
     def pools(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
         starship_compat: Annotated[StarshipAirflow, Depends(starship_compat)],
+        user: GetUserDep,
     ):
         return starship_route(
-            get=starship_compat.get_pools,
+            get=lambda: starship_compat.get_pools(
+                _authorized_collection_keys(user, starship_compat, "pool", Pool, Pool.pool, PoolDetails)
+            ),
             post=starship_compat.set_pool,
             delete=starship_compat.delete_pool,
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.pool_attrs()),
@@ -264,9 +295,12 @@ class StarshipApi(FastAPI):
     def variables(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
         starship_compat: Annotated[StarshipAirflow, Depends(starship_compat)],
+        user: GetUserDep,
     ):
         return starship_route(
-            get=starship_compat.get_variables,
+            get=lambda: starship_compat.get_variables(
+                _authorized_collection_keys(user, starship_compat, "variable", Variable, Variable.key, VariableDetails)
+            ),
             post=starship_compat.set_variable,
             delete=starship_compat.delete_variable,
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.variable_attrs()),
@@ -279,9 +313,14 @@ class StarshipApi(FastAPI):
     def connections(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
         starship_compat: Annotated[StarshipAirflow, Depends(starship_compat)],
+        user: GetUserDep,
     ):
         return starship_route(
-            get=starship_compat.get_connections,
+            get=lambda: starship_compat.get_connections(
+                _authorized_collection_keys(
+                    user, starship_compat, "connection", Connection, Connection.conn_id, ConnectionDetails
+                )
+            ),
             post=starship_compat.set_connection,
             delete=starship_compat.delete_connection,
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.connection_attrs()),
@@ -293,9 +332,12 @@ class StarshipApi(FastAPI):
     def dags(
         starship_route: Annotated[StarshipRoute, Depends(starship_route)],
         starship_compat: Annotated[StarshipAirflow, Depends(starship_compat)],
+        user: GetUserDep,
     ):
         return starship_route(
-            get=starship_compat.get_dags,
+            get=lambda: starship_compat.get_dags(
+                get_auth_manager().get_authorized_dag_ids(user=user, method="GET") or ()
+            ),
             patch=starship_compat.set_dag_is_paused,
             kwargs_fn=partial(get_kwargs_fn, attrs=starship_compat.dag_attrs()),
         )
