@@ -1,5 +1,6 @@
 """The Airflow 2 Starship API must check the FAB permission matching the request method, not only config read."""
 
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -16,6 +17,33 @@ from airflow.security import permissions  # noqa: E402
 from flask import Flask  # noqa: E402
 
 from astronomer_starship._af2 import starship_api  # noqa: E402
+from astronomer_starship.common import (  # noqa: E402
+    ENABLE_CONNECTIONS,
+    ENABLE_ENV_VARS,
+    ENABLE_TASK_LOGS,
+    ENABLE_VARIABLES,
+    ENABLE_XCOM,
+    feature_env_var,
+)
+
+FEATURES = [ENABLE_ENV_VARS, ENABLE_VARIABLES, ENABLE_CONNECTIONS, ENABLE_XCOM, ENABLE_TASK_LOGS]
+
+# Every method of every endpoint that can return or take secrets, with the switch that turns it on
+SWITCHED_ENDPOINTS = [
+    ("GET", "/env_vars", ENABLE_ENV_VARS),
+    ("GET", "/variables", ENABLE_VARIABLES),
+    ("POST", "/variables", ENABLE_VARIABLES),
+    ("DELETE", "/variables", ENABLE_VARIABLES),
+    ("GET", "/connections", ENABLE_CONNECTIONS),
+    ("POST", "/connections", ENABLE_CONNECTIONS),
+    ("DELETE", "/connections", ENABLE_CONNECTIONS),
+    ("GET", "/xcom", ENABLE_XCOM),
+    ("POST", "/xcom", ENABLE_XCOM),
+    ("DELETE", "/xcom", ENABLE_XCOM),
+    ("GET", "/task_log", ENABLE_TASK_LOGS),
+    ("POST", "/task_log", ENABLE_TASK_LOGS),
+    ("DELETE", "/task_log", ENABLE_TASK_LOGS),
+]
 
 SM = FabAirflowSecurityManagerOverride
 CONFIG_READ = (permissions.ACTION_CAN_READ, permissions.RESOURCE_CONFIG)
@@ -81,6 +109,24 @@ def client_as(monkeypatch):
             for url, methods in getattr(route, "_urls", []):
                 app.add_url_rule(url, endpoint=name, view_func=route, methods=methods)
         return app.test_client()
+
+    return make
+
+
+@pytest.fixture(autouse=True)
+def all_features_enabled(monkeypatch):
+    """The permission tests run with every `[starship]` switch on; the switch tests turn them off with `disable`"""
+    for option in FEATURES:
+        monkeypatch.setenv(feature_env_var(option), "True")
+
+
+@pytest.fixture
+def disable(monkeypatch):
+    def make(option, value=None):
+        if value is None:
+            monkeypatch.delenv(feature_env_var(option))
+        else:
+            monkeypatch.setenv(feature_env_var(option), value)
 
     return make
 
@@ -166,3 +212,26 @@ def test_env_vars_needs_connection_and_variable_read(client_as):
     assert client_as(no_variables).get("/env_vars").status_code == 403
     no_connections = OP - {(permissions.ACTION_CAN_READ, permissions.RESOURCE_CONNECTION)}
     assert client_as(no_connections).get("/env_vars").status_code == 403
+
+
+@pytest.mark.parametrize("method, path, option", SWITCHED_ENDPOINTS)
+@pytest.mark.parametrize("value", [None, "False"])
+def test_secret_endpoints_are_off_by_default(client_as, disable, method, path, option, value):
+    disable(option, value)
+    res = client_as(ADMIN).open(path, method=method, json={})
+    assert res.status_code == 404, res.text
+    assert json.loads(res.data)["env_var"] == feature_env_var(option)
+    assert feature_env_var(option) in json.loads(res.data)["error"]
+
+
+@pytest.mark.parametrize("method, path, option", SWITCHED_ENDPOINTS)
+def test_permission_check_runs_before_feature_switch(client_as, disable, monkeypatch, method, path, option):
+    """Users without the permission get 403, and do not learn whether the endpoint is on"""
+    disable(option)
+    assert client_as(ADMIN - {CONFIG_READ}).open(path, method=method, json={}).status_code == 403
+
+
+def test_switches_are_independent(client_as, disable):
+    disable(ENABLE_ENV_VARS)
+    assert client_as(ADMIN).get("/env_vars").status_code == 404
+    assert client_as(ADMIN).get("/variables").status_code == 200

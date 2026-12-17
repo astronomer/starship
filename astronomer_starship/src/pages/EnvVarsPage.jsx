@@ -1,7 +1,6 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { createColumnHelper } from '@tanstack/react-table';
 import { Button, HStack, Text, useToast, Box, Heading, VStack, Stack } from '@chakra-ui/react';
-import axios from 'axios';
 import { RepeatIcon } from '@chakra-ui/icons';
 import { useAppDispatch, useTargetConfig } from '../AppContext';
 import ProgressSummary from '../component/ProgressSummary';
@@ -9,7 +8,7 @@ import DataTable from '../component/DataTable';
 import PageLoading from '../component/PageLoading';
 import HiddenValue from '../component/HiddenValue';
 import EnvVarMigrateButton from '../component/EnvVarMigrateButton';
-import { getAstroEnvVarRoute, getHoustonRoute, localRoute, proxyHeaders, proxyUrl } from '../util';
+import { getAstroEnvVarRoute, getHoustonRoute, getSourceAndTarget, proxyHeaders, proxyUrl } from '../util';
 import constants from '../constants';
 
 const columnHelper = createColumnHelper();
@@ -95,12 +94,7 @@ export default function EnvVarsPage() {
     setError(null);
 
     try {
-      const [localRes, remoteRes] = await Promise.all([
-        axios.get(localRoute(constants.ENV_VAR_ROUTE)),
-        axios.get(proxyUrl(targetUrl + constants.ENV_VAR_ROUTE), {
-          headers: proxyHeaders(token),
-        }),
-      ]);
+      const [localRes, remoteRes] = await getSourceAndTarget(constants.ENV_VAR_ROUTE, targetUrl, token);
 
       if (localRes.status === 200 && remoteRes.status === 200) {
         setData(mergeData(localRes.data, remoteRes.data));

@@ -1,8 +1,7 @@
 import { useState, useCallback, useEffect } from 'react';
-import axios from 'axios';
 import { useToast } from '@chakra-ui/react';
 import { useAppDispatch, useTargetConfig } from '../AppContext';
-import { localRoute, proxyUrl, proxyHeaders, objectWithoutKey, axiosWithRetry } from '../util';
+import { proxyUrl, proxyHeaders, objectWithoutKey, axiosWithRetry, getSourceAndTarget } from '../util';
 
 /**
  * Custom hook for managing migration data between local and remote Airflow instances.
@@ -44,12 +43,7 @@ export default function useMigrationData({ route, idField, itemName }) {
     setError(null);
 
     try {
-      const [localRes, remoteRes] = await Promise.all([
-        axios.get(localRoute(route)),
-        axios.get(proxyUrl(targetUrl + route), {
-          headers: proxyHeaders(token),
-        }),
-      ]);
+      const [localRes, remoteRes] = await getSourceAndTarget(route, targetUrl, token);
 
       if (localRes.status === 200 && remoteRes.status === 200) {
         setData(mergeData(localRes.data, remoteRes.data));
