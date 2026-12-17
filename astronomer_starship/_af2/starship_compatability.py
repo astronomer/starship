@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING
 from astronomer_starship.common import (
     BaseStarshipAirflow,
     ConflictError,
+    HttpError,
     NotFoundError,
     generic_delete,
     results_to_list_via_attrs,
@@ -1029,6 +1030,14 @@ class StarshipAirflow28(StarshipAirflow27):
         else:
             raise ConflictError("Task logs are only supported on Astronomer environments.")
 
+        # Each identifier occupies one path segment inside the authorized DAG's log directory.
+        if any(
+            separator in str(value)
+            for value in (dag_id, run_id, task_id, map_index, try_number)
+            for separator in ("/", "\\", "\0")
+        ):
+            raise HttpError("Invalid task log path component", 400)
+
         path_components = (
             [
                 f"dag_id={dag_id}",
@@ -1049,6 +1058,11 @@ class StarshipAirflow28(StarshipAirflow27):
         # where the connection ID duplicates with each path segment.
         # We also want to have access to the path only for logging purposes.
         path = os.path.join(base_folder, *path_components)
+        if astronomer_environment == "local":
+            dag_log_dir = os.path.join(os.path.realpath(base_folder), path_components[0])
+            path = os.path.realpath(path)
+            if os.path.commonpath((dag_log_dir, path)) != dag_log_dir:
+                raise HttpError("Task log path must stay inside the DAG's log directory", 400)
         return path, conn_id
 
     def get_task_log(self, **kwargs):
